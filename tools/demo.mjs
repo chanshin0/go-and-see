@@ -16,7 +16,7 @@ const { open, tmp } = await chrome();
 
 // ── 무대: 가운데에 휴대폰, 왼쪽에 자막 ──
 const PW = 375; const PH = 700; const Z = 1.4;
-const stage = `<!doctype html><html lang="ko"><meta charset="utf-8"><link rel="stylesheet" href="${BASE}/style.css"><style>
+const stage = `<!doctype html><html lang="ko"><meta charset="utf-8"><link rel="stylesheet" href="${BASE}/fonts.css"><style>${fs.readFileSync(path.join(ROOT, 'src/client/style.css'), 'utf8')}
 html,body{margin:0;height:100%;overflow:hidden}body{width:1920px;height:1080px;position:relative;background:#E9EDE1;background-image:repeating-linear-gradient(#0000 0 71px,#D5DED3 71px 72px)}
 #line{position:absolute;left:92px;top:0;bottom:0;border-left:3px solid #E2B7AD}
 #cap{position:absolute;left:128px;top:300px;width:490px;transition:opacity .3s}
@@ -64,14 +64,14 @@ await p.send('Page.startScreencast', { format: 'jpeg', quality: 93, maxWidth: 19
 
 // 1 첫 화면
 await cap('AI가 추천한 요양병원,<br>내일 가 보시나요?', '가 보기 전날 밤에 여는 수첩, “가서 보세요”입니다.');
-await wait(4200);
+await p.js('f.contentWindow.location.reload()'); await wait(5200);
 // 1-2 한 번 해 보기: 내 말이 AI의 말 위로 올라간다
 await cap('AI가 말하지 않은 것을<br>사람이 가서 채웁니다', '표시하면 내 말이 AI의 말 위로 올라갑니다.', '<b>연출입니다</b>붉은 글씨는 예로 적은 말입니다.');
-await scrollTo(el('#try'), 60, 1500); await wait(1500); await tap(el('[data-try] [data-mark="good"]')); await wait(3400);
+await scrollTo(el('#try'), 90, 1200); await wait(700); await tap(el('[data-try] [data-mark="hmm"]')); await wait(3600);
 // 2 고르기
 await cap('지역을 찾고<br>가 볼 곳을 고릅니다', '순위 없이 가나다순입니다.', '<b>병원 이름은 가렸습니다</b>영상에서만 흐리게 했습니다.');
-await scrollTo(el('#where'), 24, 900); await tap(el('#q')); await type('구리시', 160); await wait(700);
-await tap(`[...${D}.querySelectorAll("[data-find]")].find((a) => !a.hidden)`);
+await scrollTo(el('#q'), 260, 900); await tap(el('#q')); await type('구리시', 160); await wait(700);
+await tap(el('.hits a'));
 await until(el('[data-pick]'), '지역 화면'); await wait(900);
 const pick = (i) => `${D}.querySelectorAll(".pick")[${i}]`;
 await tap(pick(1)); await wait(300); await tap(pick(2)); await wait(700);

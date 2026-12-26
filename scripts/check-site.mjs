@@ -29,6 +29,7 @@ for (const f of files.filter((x) => x.endsWith('.html'))) {
   canon.add(decodeURIComponent(c));
   if (!og.startsWith(`${SITE}/og/`) || (process.env.OG !== 'off' && !exists(decodeURIComponent(og.slice(SITE.length))))) bad.push(`${f}: 그림 없음 ${og}`);
   if (!/출처: GenRank\.com/.test(h)) bad.push(`${f}: 출처 없음`);
+  if (!/<style>\s*[^<]*--paper:/.test(h) || h.includes('/*STYLE*/')) bad.push(`${f}: 꾸밈이 들어 있지 않음`);
   if (/noindex/i.test(h)) bad.push(`${f}: noindex`);
   if (/^(r|found|how)\//.test(f) || f === 'index.html') {
     if (!/href="https:\/\/www\.genrank\.com\/ko-kr\/(c|e|q)\//.test(h)) bad.push(`${f}: GenRank 화면 링크 없음`);

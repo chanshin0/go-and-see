@@ -11,6 +11,8 @@ import { regionPage } from './pages/region.mjs';
 import { placePage } from './pages/leaf.mjs';
 import { notebookPage, foundPage, howPage, differencePage, aboutPage, notFoundPage, offlinePage } from './pages/others.mjs';
 import { makeOg } from './og.mjs';
+import { STYLE } from './pages/layout.mjs';
+import { parseCss, pickCss, wordsOf, wordsOfScript } from './lib/style.mjs';
 
 const t0 = Date.now();
 const SITE_URL = (process.env.SITE_URL || 'http://localhost:4173/go-and-see').replace(/\/+$/, '');
@@ -23,7 +25,23 @@ for (const b of broken) console.warn(`건너뜀: ${b.file} (${b.why})`);
 if (!regions.length) console.warn('지역 자료가 하나도 없습니다. 빈 수첩만 있는 사이트를 짓습니다.');
 
 fs.rmSync(OUT, { recursive: true, force: true });
-const write = (p, body) => {
+const client = (f) => fs.readFileSync(path.join(ROOT, 'src/client', f), 'utf8');
+
+// 꾸밈은 화면마다 쓰는 것만 HTML 안에 넣는다. 수첩은 담은 장을 나중에 끼우므로 장에 나오는 것까지 넣는다
+const rules = parseCss(client('style.css'));
+const LATER = new Set(['.btn', '.notice', '.toast', '.on', '.back', 'p', 'a', 'div', 'span']); // app.js가 어느 화면에나 띄우는 것
+const inLeaf = new Set();
+const styled = new Map();
+function withStyle(p, html) {
+  const words = wordsOf(html, new Set(LATER));
+  if (/^r\/[^/]+\/[^/]+\//.test(p)) for (const w of words) inLeaf.add(w);
+  if (p === 'notebook/index.html') { for (const w of inLeaf) words.add(w); wordsOfScript(client('app.js'), words); }
+  const key = [...words].filter((w) => !w.startsWith('#')).sort().join(' ');
+  if (!styled.has(key)) styled.set(key, pickCss(rules, words));
+  return html.replace(STYLE, () => `\n${styled.get(key)}\n`);
+}
+const write = (p, text) => {
+  const body = p.endsWith('.html') ? withStyle(p, text) : text;
   const f = path.join(OUT, p);
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, body);
@@ -97,8 +115,7 @@ for (const [pkg, weights] of [['ibm-plex-sans-kr', [400, 600]], ['nanum-pen-scri
   }
   fs.copyFileSync(path.join(dir, 'LICENSE'), path.join(OUT, 'fonts', `${pkg}-LICENSE.txt`));
 }
-const client = (f) => fs.readFileSync(path.join(ROOT, 'src/client', f), 'utf8');
-write('style.css', `${client('style.css')}\n${fontCss.join('\n')}\n`);
+write('fonts.css', `${fontCss.join('\n')}\n`);
 write('app.js', `${client('states.js')}\n${client('app.js')}`);
 write('find.js', client('find.js'));
 const version = crypto.createHash('sha256').update(client('style.css') + client('app.js') + client('states.js') + client('sw.js') + client('find.js') + nation.now).digest('hex').slice(0, 10);

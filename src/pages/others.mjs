@@ -37,7 +37,7 @@ export function foundPage(ctx) {
   const { base, regions, nation: N, paths } = ctx;
   const now = weekWord(N.now, true);
   const span = `${weekWord(N.weeks[0], true)}부터 ${weekWord(N.now)}까지`;
-  const cr = credit(link.category, '요양원 및 요양병원 화면', span);
+  const cr = credit(link.category, '요양원 및 요양병원', span);
   const p = ({ p: x, r }) => (paths.has(x.id) ? `<a href="${base}/r/${r.slug}/${encodeURIComponent(paths.get(x.id))}/">${e(x.name)}</a> <small>${e(r.short)}</small>` : `${e(x.name)} <small>${e(r.short)}</small>`);
   const { praised } = N;
   const goBy = [...new Set(N.all.map((a) => a.ai))].map((ai) => ({ ai, of: N.all.filter((a) => a.ai === ai).length, n: N.go.filter((a) => a.ai === ai).length })).sort((a, b) => b.n / b.of - a.n / a.of);
@@ -72,11 +72,13 @@ export function foundPage(ctx) {
     title: `요양병원을 묻는 AI의 답 ${comma(N.all.length)}개를 세어 보니`,
     desc: `${comma(regions.length)}개 지역, 네 주 동안의 답을 모두 세었습니다. ${unsaidTitle(N).replace(/^AI의 답 [^ ]+ 가운데 /, '')}. ${comma(N.go.length)}개는 직접 가 보라고 했고, ${comma(praised.length)}곳은 직접 본 것이 아닌데 쾌적하거나 친절하다고 적었습니다. 출처 GenRank.com.`,
     body: `<div class="wrap read"><h1>요양병원을 묻는<br>AI의 답 ${comma(N.all.length)}개를<br>세어 보니</h1>
-<p class="lead big">${comma(regions.length)}개 지역에서 “○○ 요양병원 추천해 줘”라고 물은 답을 네 주 동안 모두 모아 세었습니다. 순위표에는 나오지 않는 것들입니다.</p>${cr}${askedList(regions)}
+<p class="lead big">${comma(regions.length)}개 지역에서 요양병원을 추천해 달라고 물은 답을 네 주 동안 모두 모아 세었습니다.</p>${cr}${askedList(regions)}
 ${secs.map((s) => `<section id="${s.id}"><h2>${e(s.h)}</h2>${s.b}${cr}</section>`).join('\n')}
 <p class="next"><a href="${base}/how/">어떻게 세었는지, 무엇이 틀릴 수 있는지 보기</a></p></div>`,
   });
 }
+
+const HOW = [['data', '자료'], ['names', '이름'], ['words', '옮긴 말'], ['unsaid', 'AI가 말하지 않은 것'], ['go', '가 보라는 말']];
 
 export function howPage(ctx) {
   const { base, regions, nation: N } = ctx;
@@ -84,15 +86,16 @@ export function howPage(ctx) {
     ...ctx, path: '/how/', cls: 'plain', og: 'og/how.png',
     title: '어떻게 세었나', desc: 'GenRank.com이 매주 모으는 AI의 답 원문에서 이름, 말, 출처를 어떻게 세고 무엇을 뺐는지, 그리고 이 자료로 알 수 없는 것을 적었습니다.',
     body: `<div class="wrap read"><h1>어떻게 세었나</h1>
-<h2>자료</h2><p>GenRank.com은 매주 일요일, 여러 AI에 같은 질문을 하고 답 원문과 출처를 모읍니다. 저희는 그 가운데 “○○ 요양병원 추천해 줘”라는 질문 ${comma(regions.length)}개 지역의 답을 API로 읽었습니다. 지금 화면은 ${weekWord(N.weeks[0], true)}부터 ${weekWord(N.now)}까지 받은 답 ${comma(N.all.length)}개로 만들었습니다. 새 주의 측정이 끝나면 다시 읽어 갱신합니다.</p>
-${credit(link.category, '요양원 및 요양병원 화면', `${weekWord(N.weeks[0], true)}부터 ${weekWord(N.now)}까지`)}${askedList(regions)}
-<h2>이름을 센 방법</h2><ul>
+<p class="toc">${HOW.map(([id, w]) => `<a href="#${id}">${w}</a>`).join(' ')}</p>
+<h2 id="data">자료</h2><p>GenRank.com은 매주 일요일, 여러 AI에 같은 질문을 하고 답 원문과 출처를 모읍니다. 저희는 그 가운데 “○○ 요양병원 추천해 줘”라는 질문 ${comma(regions.length)}개 지역의 답을 API로 읽었습니다. 지금 화면은 ${weekWord(N.weeks[0], true)}부터 ${weekWord(N.now)}까지 받은 답 ${comma(N.all.length)}개로 만들었습니다. 새 주의 측정이 끝나면 다시 읽어 갱신합니다.</p>
+${credit(link.category, '요양원 및 요양병원', `${weekWord(N.weeks[0], true)}부터 ${weekWord(N.now)}까지`)}${askedList(regions)}
+<h2 id="names">이름을 센 방법</h2><ul>
 <li>GenRank.com이 답마다 붙인 식별값으로 셉니다. 이름이 비슷해도 식별값이 다르면 다른 곳으로 셉니다. 그래서 이름이 바뀌었거나 지점 이름이 붙은 같은 병원이 둘로 세였을 수 있습니다. 그런 곳에는 “이름이 비슷한 곳이 따로 있음”이라고 적었습니다.</li>
 <li>전국을 셀 때는, 부산과 해운대처럼 겹치는 지역에서 같은 병원을 두 번 세지 않도록 같은 시·도의 같은 이름을 한 곳으로 셌습니다.</li>
 <li>같은 회사의 모델 판이 바뀌어도 한 AI로 셉니다.</li>
 <li>구글 AI 모드와 빙 코파일럿은 ${weekWord(N.weeks[0])}에만 답이 있습니다. 주끼리 견줄 때는 두 주에 모두 답한 AI만 썼습니다.</li>
 <li>요양병원인지 요양원인지는 이름만 보고 나눴습니다. 실제 종류는 심평원에서 확인하셔야 합니다.</li></ul>
-<h2>AI의 말을 옮긴 방법</h2><ul>
+<h2 id="words">AI의 말을 옮긴 방법</h2><ul>
 <li>답 원문에 있는 글자만 짧게 옮깁니다. 줄이거나 바꿔 쓰지 않았고, 앞뒤를 잘랐으면 말줄임표를 붙였습니다.</li>
 <li>어느 병원 이야기인지 확실하지 않은 문장은 버렸습니다. 그래서 놓친 말이 있습니다.</li>
 <li>나쁜 평, 소문, 이용자 후기와 별점이 든 문장은 옮기지 않았습니다. 네 주 동안 ${comma(N.held)}개입니다. 확인할 길이 없고, 그 병원에 억울한 일이 될 수 있기 때문입니다.</li>
@@ -140,7 +143,7 @@ export function differencePage(ctx) {
 <tr><th scope="row">보험</th><td>국민건강보험</td><td>노인장기요양보험</td></tr></tbody></table>
 <h2>요양병원의 돈</h2><p>${e(REFS.faq.say)} ${out(REFS.faq.u, e(REFS.faq.t))}</p>
 <h2>찾아볼 곳</h2><ul><li>요양병원: ${out(REFS.find.u, e(REFS.find.t))}</li><li>요양원: ${out(REFS.ltc.u, e(REFS.ltc.t))}</li></ul>
-<p>AI의 답 ${comma(N.all.length)}개 가운데 ${comma(N.homeAnswers.length)}개에 요양원으로 보이는 이름이 섞여 있었습니다.</p>${credit(link.category, '요양원 및 요양병원 화면', `${weekWord(N.weeks[0], true)}부터 ${weekWord(N.now)}까지`)}
+<p>AI의 답 ${comma(N.all.length)}개 가운데 ${comma(N.homeAnswers.length)}개에 요양원으로 보이는 이름이 섞여 있었습니다.</p>${credit(link.category, '요양원 및 요양병원', `${weekWord(N.weeks[0], true)}부터 ${weekWord(N.now)}까지`)}
 <p class="next"><a href="${base}/">지역 고르러 가기</a></p></div>`,
   });
 }

@@ -2,7 +2,7 @@
 const CACHE = 'go-and-see-__VERSION__';
 const KEEP = 'go-and-see-kept'; // 수첩에 담은 화면. 판이 바뀌어도 지우지 않는다.
 const BASE = '__BASE__';
-const SHELL = ['/', '/notebook/', '/offline.html', '/style.css', '/app.js', '/find.js', '/icon.svg'].map((p) => BASE + p);
+const SHELL = ['/', '/notebook/', '/offline.html', '/fonts.css', '/app.js', '/find.js', '/icon.svg'].map((p) => BASE + p);
 // 받아 둔 것이 있으면 이만큼만 기다리고 그것을 쓴다(밀리초). 모양과 움직임을 맡은 파일은 짧게 기다려 수첩이 늦지 않게 한다
 const WAIT = 4000;
 const WAIT_PART = 800;

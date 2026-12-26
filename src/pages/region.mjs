@@ -59,8 +59,7 @@ ${credit(link.region(r), `${r.short} 요양병원 화면`, span)}${facts.length 
 ${fresh.length ? `<p>이번 주에 처음 나온 이름이 ${howMany(fresh.length, '곳')} 있습니다: ${fresh.map((p) => e(p.name)).join(', ')}</p>` : ''}
 ${facts.length > 1 ? `<details class="more"><summary>알아 둘 것 <span>${howMany(facts.length - 1, '가지')} 더</span></summary><ul>${facts.slice(1).map(factLi).join('\n')}</ul></details>` : ''}</section>
 
-${unsaidHere(r)}
-${go.n ? `<section class="go"><h2>AI도 가 보라고 했습니다</h2><p>${e(eulReul(r.short))} 물은 답 ${comma(go.of)}개 가운데 ${comma(go.n)}개에 직접 가서 보라는 말이 들어 있습니다.</p>${go.best ? quoteHtml({ ...go.best.go, ai: go.best.ai, w: go.best.w }) : ''}${credit(link.question(r), `“${r.question.text}”에 AI들이 한 답`, span)}</section>` : ''}
+${unsaidHere(r, go, span)}
 
 <section class="basis"><h2>AI들은 무엇을 보고 답했나</h2>
 <p>${basisLine(nowAns)}</p>
@@ -78,13 +77,12 @@ ${near.length ? `<p class="next">${e(r.group)}의 다른 지역: ${near.map((n) 
   });
 }
 
-/** 이 지역의 답에서도 센다: 가서 보라고 하는 것들이 몇 개의 답에 나왔는가 */
-function unsaidHere(r) {
+/** 이 지역의 답에서도 센다: 가서 볼 것 가운데 한 번도 나오지 않은 것, 그리고 직접 가 보라고 한 답 */
+function unsaidHere(r, go, span) {
   const S = countSaid(r.answers.filter((a) => !a.empty));
   if (!S.of) return '';
   const none = S.rows.filter((x) => !x.n);
-  const some = S.rows.filter((x) => x.n);
-  return `<section class="go"><h2>이 지역의 답에 없는 말</h2><p>${e(eulReul(r.short))} 물은 답 ${comma(S.of)}개에서 가서 보실 여섯 가지를 찾아보았습니다. ${none.length ? `${none.map((x) => `“${x.short}”`).join(', ')}${none.length > 1 ? ' 이야기는 모두' : ' 이야기는'} 한 번도 없었습니다.` : ''} ${some.length ? `${some.map((x) => `“${x.short}” ${howMany(x.n, '개')}`).join(', ')}에는 있었습니다.` : ''}</p>${credit(link.question(r), `“${r.question.text}”에 AI들이 한 답`, `${weekWord(r.weeks[0], true)}부터 ${weekWord(latest(r))}까지`)}</section>`;
+  return `<section class="go"><h2>이 지역의 답에 없는 말</h2>${none.length ? `<p>답 ${comma(S.of)}개 어디에도 ${none.map((x) => `“${x.short}”`).join(', ')} 이야기가 없었습니다. 가서 보실 것들입니다.</p>` : `<p>가서 보실 여섯 가지가 답 ${comma(S.of)}개 가운데 한 번씩은 나왔습니다.</p>`}${go.n ? `<p>${comma(go.n)}개는 직접 가서 보라고 했습니다.</p>${go.best ? quoteHtml({ ...go.best.go, ai: go.best.ai, w: go.best.w }) : ''}` : ''}${credit(link.question(r), `“${r.question.text}”에 AI들이 한 답`, span)}</section>`;
 }
 
 function basisLine(answers) {

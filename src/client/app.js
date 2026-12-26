@@ -19,6 +19,8 @@
       canSave = false;
     }
   };
+  // 단추에는 "요양병원"을 뺀 이름만. 빼면 한 글자가 되거나 겹치면 그대로 둔다
+  const shortName = (n) => { const s = n.replace(/\s*요양병원$/, ''); return s.length > 1 && store.picks.filter((p) => p.name.replace(/\s*요양병원$/, '') === s).length === 1 ? s : n; };
   const picked = (id) => store.picks.find((p) => p.id === id);
 
   let toastTimer;
@@ -94,7 +96,7 @@
 
   function keepOffline() {
     const sw = navigator.serviceWorker?.controller;
-    if (sw && store.picks.length) sw.postMessage({ keep: [`${BASE}/notebook/`, `${BASE}/style.css`, `${BASE}/app.js`, ...store.picks.map((p) => BASE + encodeURI(p.path))] });
+    if (sw && store.picks.length) sw.postMessage({ keep: [`${BASE}/notebook/`, `${BASE}/fonts.css`, `${BASE}/app.js`, ...store.picks.map((p) => BASE + encodeURI(p.path))] });
   }
 
   // ── 수첩 한 장을 쓸 수 있게 ─────────────────────────────
@@ -182,7 +184,7 @@
   function search() {
     const box = $('[data-search]'); if (!box || !globalThis.findRegions) return;
     box.hidden = false;
-    const links = $$('[data-find]'); const none = $('[data-none]');
+    const links = $$('[data-find]'); const none = $('[data-none]'); const near = $('[data-hits]');
     const table = JSON.parse($('[data-unmeasured]')?.textContent || '{}');
     const items = links.map((a) => ({ words: a.dataset.find.split('|'), group: a.dataset.in }));
     let hits = [];
@@ -193,6 +195,8 @@
       const show = new Set(f.hits);
       links.forEach((a, i) => { a.hidden = !show.has(i); });
       $$('[data-group]').forEach((g) => { g.hidden = !$$('a', g).some((a) => !a.hidden); });
+      // 맞는 지역은 칸 바로 아래에도 놓는다. 아래 목록까지 내려가지 않아도 된다
+      near.innerHTML = hits.slice(0, 8).map((a) => `<a href="${a.getAttribute('href')}">${esc(a.textContent)}</a>`).join('');
       const say = SAY.find(f, q, hits.map((a) => a.textContent).join(', '));
       none.hidden = !say;
       none.innerHTML = say && `${esc(say)} 병원 이름을 이미 아신다면 <a href="${BASE}/notebook/#blank">빈 수첩</a>도 있습니다.`;
@@ -205,7 +209,7 @@
       const go = hits.length === 1 ? hits[0] : exact.length === 1 ? exact[0] : null;
       if (go) { moving(); location.href = go.href; return; }
       if (hits.length > 1 && none.hidden) { none.hidden = false; none.textContent = SAY.many(hits.length); }
-      if (hits.length) hits[0].focus(); else $('#q').focus();
+      if (hits.length) $('a', near).focus(); else $('#q').focus();
     });
     run();
   }
@@ -214,7 +218,7 @@
     const wrote = store.picks.some((x) => Object.keys(store.marks[x.id] || {}).length || Object.keys(store.text[x.id] || {}).length);
     const r = SAY.resume(store.picks, local(new Date()), wrote);
     if (r) {
-      p.hidden = false;
+      p.hidden = false; $('.hero').classList.add('back');
       p.innerHTML = `<span>${esc(r.say)}</span> <a class="btn" href="${BASE}/notebook/">${esc(r.go)}</a>`;
       $('a', p).addEventListener('click', () => sessionStorage.setItem('part', r.part));
     }
@@ -227,22 +231,30 @@
   }
 
   // 한 번 해 보기: 표시하면 붉은 글씨가 써지고, AI의 말 위로 올라간다
+  // 첫 화면의 수첩 한 장. 처음 온 분에게는 잠시 뒤 스스로 한 번 보이고, 누르면 그때부터는 누른 대로 움직인다
   function tryit() {
     const box = $('[data-try]'); if (!box) return;
     const list = $('.try-list', box); const [ai, mine] = [$('.try-ai', box), $('.try-mine', box)];
+    const hand = $('.try-hand', mine); const say = $('[data-end]', box); const start = say.textContent;
     const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-    $$('[data-mark]', box).forEach((b) => { b.disabled = false; b.addEventListener('click', () => {
+    const set = (b) => {
       const on = b.getAttribute('aria-pressed') !== 'true';
       const from = [ai, mine].map((x) => x.getBoundingClientRect().top);
       $$('[data-mark]', box).forEach((x) => x.setAttribute('aria-pressed', String(on && x === b)));
-      const hand = $('.try-hand', mine); hand.textContent = on ? b.dataset.hand : '';
-      mine.classList.toggle('on', on);
+      hand.textContent = on ? b.dataset.hand : '';
       list.prepend(on ? mine : ai);
-      $('.try-end', box).hidden = !on;
+      say.textContent = on ? say.dataset.end : start;
       if (calm) return;
-      [ai, mine].forEach((x, i) => { const d = from[i] - x.getBoundingClientRect().top; if (d) x.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.3,.7,.2,1)' }); });
       if (on) hand.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 650, easing: 'ease-out' });
-    }); });
+      [ai, mine].forEach((x, i) => { const d = from[i] - x.getBoundingClientRect().top; if (d) x.animate([{ transform: `translateY(${d}px)` }, { transform: `translateY(${d}px)`, offset: 0.4 }, { transform: 'none' }], { duration: 1300, easing: 'cubic-bezier(.3,.7,.2,1)' }); });
+    };
+    let timer;
+    $$('[data-mark]', box).forEach((b) => { b.disabled = false; b.addEventListener('click', () => { clearTimeout(timer); eye?.disconnect(); say.setAttribute('role', 'status'); set(b); }); });
+    const eye = calm || store.picks.length || !('IntersectionObserver' in window) ? null : new IntersectionObserver((es) => {
+      if (!es.some((x) => x.isIntersecting)) return;
+      eye.disconnect(); timer = setTimeout(() => set($('[data-mark="good"]', box)), 1500);
+    }, { threshold: 0.6 });
+    eye?.observe(list);
   }
   const countNav = () => $$('[data-notebook-link]').forEach((a) => { a.textContent = store.picks.length ? `내 수첩 ${store.picks.length}` : '내 수첩'; });
 
@@ -316,7 +328,7 @@
       let cur = store.picks.find((p) => p.id === sessionStorage.getItem('cur'))?.id || store.picks[0].id;
       filled.innerHTML = `<section class="cover"><h1>내 수첩</h1><details class="sched"${sessionStorage.getItem('sched') === '1' ? ' open' : ''}><summary><span data-sched>${sched()}</span></summary><ol class="trip">${store.picks.map(trip).join('')}</ol></details></section>
 <div class="tabs"><div class="tabs-in"><div class="when-tabs" role="tablist" aria-label="언제">${TABS.map(([k, w]) => `<button type="button" role="tab" id="tab-${k}" data-tab="${k}" aria-controls="panel">${w}</button>`).join('')}</div>
-<div class="place-tabs" role="group" aria-label="어느 곳">${store.picks.length > 1 ? store.picks.map((p) => `<button type="button" data-cur="${esc(p.id)}">${esc(p.name)}</button>`).join('') : ''}</div></div></div>
+<div class="place-tabs" role="group" aria-label="어느 곳">${store.picks.length > 1 ? store.picks.map((p) => `<button type="button" data-cur="${esc(p.id)}" aria-label="${esc(p.name)}">${esc(shortName(p.name))}</button>`).join('') : ''}</div></div></div>
 <div id="panel" role="tabpanel"><div data-leaves></div><section class="sum" data-sum></section></div>
 <div class="acts-nb"><button type="button" class="btn line" data-print-all>수첩 모두 인쇄</button><button type="button" class="btn line" data-send-link>다른 휴대폰으로 보내기</button></div>`;
       $('.sched', filled).addEventListener('toggle', (ev) => sessionStorage.setItem('sched', ev.target.open ? '1' : '0'));
@@ -370,7 +382,7 @@
   }
   const sched = () => {
     const ds = [...new Set(store.picks.map((p) => dayWord(p.date)).filter(Boolean))];
-    return `${ds.length === 1 ? ds[0] : ds.length ? `${ds.length}일에 나눠서` : '가는 날 고르기'}, ${['', '한', '두', '세'][store.picks.length]} 곳. 날짜·지도·빼기`;
+    return `${ds.length === 1 ? ds[0] : ds.length ? `${ds.length}일에 나눠서` : '가는 날 고르기'}, ${['', '한', '두', '세'][store.picks.length]} 곳. 고치기`;
   };
   const trip = (p) => `<li data-trip="${esc(p.id)}"><p class="name">${esc(p.name)} <small>${esc(p.regionName)}</small></p><p class="hint" data-fresh hidden></p>
 <div class="row"><label class="vh" for="d-${esc(p.id)}">${esc(p.name)} 가는 날</label><input id="d-${esc(p.id)}" type="date" name="date" value="${esc(p.date)}"><label class="vh" for="t-${esc(p.id)}">${esc(p.name)} 가는 시각</label><input id="t-${esc(p.id)}" type="time" name="time" value="${esc(p.time)}"></div>

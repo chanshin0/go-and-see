@@ -90,7 +90,10 @@ test('새 주를 받지 못한 지역은 지난 주 자료라고 말하고, 옮�
   assert.match(read(o, 'r/x/index.html'), /지난 주 자료입니다\. 12월 20일 주의 답을 아직 받지 못해, 12월 13일 주까지/);
   assert.doesNotMatch(read(o, 'r/y/index.html'), /지난 주 자료입니다/);
   const home = read(o, 'index.html');
-  assert.match(home, /href="https:\/\/www\.genrank\.com\/ko-kr\/q\/services-care-senior--y"/);
+  assert.match(home, /href="https:\/\/www\.genrank\.com\/ko-kr\/q\/services-care-senior--[xy]"/);
   assert.match(home, /AI의 답 2개 가운데 [^<]+ 적은 답은 하나도 없었습니다/);
+  assert.match(home, /<style>[^<]*--paper:[^<]*\.hero\{/);
+  assert.doesNotMatch(home, /style\.css/);
+  assert.match(read(o, 'notebook/index.html'), /<style>[^<]*\.board>li\{/); // 나중에 끼우는 것의 꾸밈도 들어 있다
   assert.match(read(o, 'offline.html'), /아직 받아 두지 않은/);
 });

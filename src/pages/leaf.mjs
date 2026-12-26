@@ -2,13 +2,12 @@ import { escapeHtml as e } from '../lib/text.mjs';
 import { leafOf, aiName } from '../lib/leaf.mjs';
 import { TONIGHT, NIGHT_NOTE, MORNING, LOOK, AFTER, CLAIM_LABEL } from '../lib/questions.mjs';
 import { REFS } from '../lib/official.mjs';
-import { weekWord, howMany, iGa, comma } from '../lib/words.mjs';
+import { weekWord, howMany, iGa } from '../lib/words.mjs';
 import { latest } from '../lib/facts.mjs';
 import { page, link, credit, out, MARKS, SITE } from './layout.mjs';
 
 const MARK_WORD = { good: '괜찮다', hmm: '모르겠다', bad: '걸린다' };
 
-const saidCount = (N, id) => { const { n } = N.said.rows.find((x) => x.id === id); return n ? howMany(n, '개') : '0개'; };
 const refLine = (key) => {
   if (!key) return '';
   const r = REFS[key];
@@ -27,7 +26,7 @@ export function quoteHtml(q) {
 function item({ id, s, q, why, ref, quotes = [], split, calc, timer, noMarks, ph = '본 대로 적기', label, more = '' }) {
   return `<li class="item${quotes.length ? ' has-said' : ''}" data-item="${id}" data-short="${e(s || label || '')}">
 ${quotes.length ? `<div class="said">${split ? `<p class="split">AI마다 다르게 적었습니다.</p>` : ''}${quotes.map(quoteHtml).join('')}</div>` : ''}
-<p class="q">${q}</p>
+<p class="q">${lines(q)}</p>
 ${why ? `<p class="why">${e(why)}</p>` : ''}
 ${calc ? `<div class="calc"><label>입원하신 분 <input type="number" inputmode="numeric" min="1" max="2000" data-calc> 명</label> <output data-calc-out>수를 넣으면 법이 정한 밤 당직 인원의 아래 선이 나옵니다.</output></div>` : ''}
 ${timer ? `<button type="button" class="timer" data-timer>벨이 울렸어요, 재기 시작</button>` : ''}
@@ -37,10 +36,13 @@ ${more}${refLine(ref)}
 </li>`;
 }
 
+/** 물음이 두 문장이면 둘째 문장부터 새 줄에 놓고, "몇 시", "한 달"이 두 줄로 갈라지지 않게 한다 */
+const lines = (q) => q.replace(/(^|[ ,])(몇|한|두) (?=[가-힣])/g, '$1$2&nbsp;').replace(/ 수 (?=있)/g, '&nbsp;수 ').split(/(?<=\?) /).map((s, i, all) => (all.length > 1 ? `<span class="s">${s}</span>` : s)).join(' ');
+
 /** 긴 법인 이름은 재단 뒤에서 줄을 바꾼다 */
 export const nameHtml = (n) => e(n).replace(/재단(?=[가-힣])/g, '재단<wbr>');
 
-export function leafHtml({ base, region, place, path, paths, nation }) {
+export function leafHtml({ base, region, place, path, paths }) {
   const L = leafOf(place, region);
   const now = weekWord(latest(region), true);
   const span = region.weeks.length > 1 ? `${weekWord(region.weeks[0], true)}부터 ${weekWord(latest(region))}까지` : now; // 옮긴 말은 여러 주의 것이다
@@ -48,7 +50,6 @@ export function leafHtml({ base, region, place, path, paths, nation }) {
   const clinic = place.kind === 'clinic';
   const mapQ = encodeURIComponent(`${region.short} ${place.name.replace(/\s*\(.*\)/, '')}`);
   const plainName = place.name.replace(/\s*\(.*\)/, '');
-  const first = region.weeks[0];
 
   const claims = L.items.map((it) => item({
     id: `ai-${it.k}`, quotes: it.again ? [] : it.quotes, split: it.split, q: e(it.q),
@@ -63,8 +64,8 @@ export function leafHtml({ base, region, place, path, paths, nation }) {
 ${place.twins?.length ? `<details class="twin"><summary>이름이 비슷한 곳이 따로 있습니다</summary><p>${place.twins.map((id) => region.places.find((x) => x.id === id)).filter(Boolean).map((x) => (paths?.has(x.id) ? `<a href="${base}/r/${region.slug}/${encodeURIComponent(paths.get(x.id))}/">${nameHtml(x.name)}</a>` : e(x.name))).join(', ')}. 같은 곳일 수 있지만 GenRank.com이 다른 곳으로 적어 두어 합치지 않았습니다.</p></details>` : ''}
 ${home ? `<p class="flag">이름을 보면 요양병원이 아니라 요양원 쪽입니다. 들어가는 조건과 드는 보험이 다르니 ${`<a href="${base}/difference/">요양병원과 요양원의 차이</a>`}를 먼저 보세요.</p>` : ''}
 ${clinic ? `<p class="flag">이름만으로는 요양병원인지 알 수 없습니다. ${out(REFS.find.u, '심평원 병원 찾기')}에서 종류를 확인하세요.</p>` : ''}
-<p class="named">지난 4주(${weekWord(first)}부터 ${weekWord(latest(region))}까지) 동안 ${e(iGa(L.ais.map(aiName).join(', ')))} 이곳의 이름을 댔습니다.</p>
-${credit(link.place(place), `${place.name} 화면`, now)}
+<p class="named">지난 ${region.weeks.length > 1 ? `${['', '', '두', '세', '네'][region.weeks.length] || region.weeks.length} 주` : '한 주'} 동안 ${e(iGa(L.ais.map(aiName).join(', ')))} 이름을 댔습니다.</p>
+${credit(link.place(place), `${place.name} 화면`, span)}
 <div class="acts">
 <button type="button" class="btn add" data-add hidden>내 수첩에 넣기</button>
 ${out(`https://map.naver.com/p/search/${mapQ}`, '네이버 지도', 'btn line')}
@@ -95,7 +96,7 @@ ${home ? `<li>${out(REFS.ltc.u, '노인장기요양보험 장기요양기관 찾
 
 <section class="part" data-part="visit" aria-labelledby="v-${place.id}">
 <h2 id="v-${place.id}">가서, 직접 볼 것<span class="print-name">${e(place.name)}</span></h2>
-<p class="lead">AI가 답할 수 없는 일곱 가지입니다. 본 대로 표시하세요.${nation?.said.of ? ` 전국의 답 ${comma(nation.said.of)}개 가운데 어르신을 부르는 말을 적은 답은 ${saidCount(nation, 'voice')}, 호출벨에 걸리는 시간을 적은 답은 ${saidCount(nation, 'bell')}입니다.` : ''}</p>
+<p class="lead">AI가 대신 볼 수 없는 일곱 가지입니다. 본&nbsp;대로 표시하세요.</p>
 <ol class="items">
 ${LOOK.map((t) => item({ ...t, id: `l-${t.id}`, q: e(t.q) })).join('\n')}
 </ol>

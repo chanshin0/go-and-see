@@ -3,6 +3,7 @@
 // 하나라도 기준에 못 미치면 실패로 끝난다.
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { ROOT, readAll } from '../src/lib/store.mjs';
 import { BASE, chrome, site, wait } from './chrome.mjs';
 
@@ -43,6 +44,16 @@ const MEASURE = `(() => {
   return { over: document.documentElement.scrollWidth - innerWidth, font: Math.min(...fonts), pale: pale[0], small, taps, inline };
 })()`;
 
+// HTML 안에 골라 넣은 꾸밈에서 빠진 것이 없는가: 정본(style.css)의 선택자 가운데 이 화면에 맞는 요소가 있는데 HTML에는 없는 것
+const MISSING = `(() => {
+  const full = new CSSStyleSheet(); full.replaceSync(${JSON.stringify(fs.readFileSync(path.join(ROOT, 'src/client/style.css'), 'utf8'))});
+  const flat = (rs, at = '') => [...rs].flatMap((x) => (x.selectorText ? x.selectorText.split(/,(?![^(]*\\))/).map((s) => at + '|' + s.trim()) : x.media ? flat(x.cssRules, x.media.mediaText) : []));
+  const own = [...document.styleSheets].filter((x) => !x.href).flatMap((x) => flat(x.cssRules)); const have = new Set(own);
+  return flat(full.cssRules).filter((k) => { if (have.has(k)) return false; const s = k.slice(k.indexOf('|') + 1).replace(/::[\\w-]+/g, '').replace(/:(hover|focus-visible|focus|checked|disabled|empty|placeholder-shown)/g, ''); return document.querySelector(s.trim() || '*'); });
+})()`;
+const missing = new Set();
+const look = async () => { for (const k of await p.js(MISSING)) missing.add(`${await p.js('decodeURI(location.pathname)')}: 꾸밈이 HTML에 없음 ${k}`); };
+
 const today = new Date(); const day = (n) => { const d = new Date(+today + n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 async function makeNotebook(p) {
   await p.go(`${home}r/${r.slug}/`);
@@ -55,13 +66,14 @@ const tab = (p, k) => p.js(`sessionStorage.setItem('part', '${k}')`).then(() => 
 const rows = []; const fails = [];
 const p = await open(home, { width: 375, height: 812 });
 await makeNotebook(p);
+const saved = await p.js(`localStorage['go-and-see:v1']`);
 const place = await p.js(`JSON.parse(localStorage['go-and-see:v1']).picks[0].path`);
 const VIEWS = [['첫 화면', () => p.go(home)], ['고르기', () => p.go(`${home}r/${r.slug}/`)], ['수첩: 전화', () => tab(p, 'tonight')], ['수첩: 가서', () => tab(p, 'visit')], ['수첩: 견주기', () => tab(p, 'sum')], ['병원 한 곳', () => p.go(`${home}${place.slice(1)}`)], ['세어 보니', () => p.go(`${home}found/`)], ['어떻게 세었나', () => p.go(`${home}how/`)]];
 for (const w of WIDTHS) {
   await p.size(w, HEIGHT[w]);
   for (const [name, to] of VIEWS) {
     await to(); await wait(250);
-    const m = await p.js(MEASURE);
+    const m = await p.js(MEASURE); await look();
     rows.push({ w, name, ...m });
     if (m.over > 0) fails.push(`${w} ${name}: 가로로 ${m.over}px 넘침`);
     if (m.font < 14) fails.push(`${w} ${name}: 글자 ${m.font}px`);
@@ -69,6 +81,22 @@ for (const w of WIDTHS) {
     for (const s of m.small) fails.push(`${w} ${name}: 누르는 자리 ${s[0]} "${s[1]}"`);
   }
 }
+
+for (const x of ['about/', 'difference/', '404.html', 'offline.html']) { await p.go(home + x); await look(); }
+
+// 밀지 않고 바로 쓸 수 있는가: 지역 칸과 "열기"가 첫 화면 안에 온전히 있고, 그 자리를 누르면 그것이 눌리는가
+const q0 = await open(home, { width: 375, height: 812 });
+const fold = [];
+for (const [w, h] of [[320, 568], [320, 640], [375, 667], [375, 812]]) {
+  await q0.size(w, h); await q0.js('localStorage.clear()'); await q0.go(home);
+  const f = await q0.js(`(() => { const at = (e) => { const b = e.getBoundingClientRect(); const x = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return [Math.round(b.top), Math.round(b.bottom), b.top >= 0 && b.bottom <= innerHeight && e.contains(x)]; }; return { q: at(document.querySelector('#q')), b: at(document.querySelector('[data-search] button')), sheet: Math.round(document.querySelector('#try').getBoundingClientRect().bottom) }; })()`);
+  fold.push({ w, h, ...f });
+  if (!f.q[2] || !f.b[2]) fails.push(`${w}x${h}: 지역 칸이나 "열기"가 첫 화면에 온전히 보이지 않음`);
+}
+await q0.send('Page.close').catch(() => {}); await p.send('Page.bringToFront');
+await p.js(`localStorage['go-and-see:v1'] = ${JSON.stringify(saved)}`);
+const size = (f) => { const b = fs.readFileSync(path.join(ROOT, 'dist', f)); const css = b.toString().match(/<style>([\s\S]*?)<\/style>/)[1]; return [f, b.length, Buffer.byteLength(css), zlib.gzipSync(b).length]; };
+const kb = (n) => `${(n / 1024).toFixed(1)}KB`;
 
 // 느림과 끊김을 실제로 일으켜 화면에 나온 말을 적는다
 await p.size(375, 812); await p.go(home); await wait(1500);
@@ -92,19 +120,21 @@ live.push(['서버가 끊긴 채 담아 둔 수첩을 엶', '바로', '수첩이
 net.on = true; await p.go(home);
 await p.send('Network.enable'); await p.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 await p.until(`document.querySelector('.notice')`, '끊겼다는 안내');
+await look();
 live.push(['첫 화면을 보는 중에 기기의 인터넷이 끊김', '바로', await notice()]);
 await p.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 // 가기 전, 가는 날, 다녀온 뒤, 새 주
 for (const [when, n, wrote] of [['가기 전', 1, true], ['가는 날', 0, true], ['다녀온 뒤, 아직 안 적음', -1, false], ['다녀온 뒤, 적음', -1, true]]) {
   await p.js(`(() => { const s = JSON.parse(localStorage['go-and-see:v1']); s.picks.forEach((x) => { x.date = '${day(n)}'; }); ${wrote ? '' : 's.bak = [s.marks, s.text]; s.marks = {}; s.text = {};'} ${wrote ? 'if (s.bak) { [s.marks, s.text] = s.bak; delete s.bak; }' : ''} localStorage['go-and-see:v1'] = JSON.stringify(s); })()`);
   await p.go(home);
+  await look();
   live.push([`${when} 첫 화면을 엶`, '바로', (await p.js(`document.querySelector('[data-resume]').textContent`)).replace(/[가-힣]+(요양)?병원/, '○○병원')]);
 }
 await p.js(`(() => { const s = JSON.parse(localStorage['go-and-see:v1']); s.seen = { '${r.slug}': { w: '${r.weeks.at(-2) || '2000-01-02'}' } }; localStorage['go-and-see:v1'] = JSON.stringify(s); })()`);
 await p.go(home);
 live.push(['지난번에 본 지역에 새 주의 답이 들어온 뒤 첫 화면을 엶', '바로', await p.js(`document.querySelector('[data-news]').textContent`)]);
 
-const tight = (f) => (rows.every((x) => x[f] === rows[0][f]) ? rows[0][f] : null);
+fails.push(...missing);
 const md = `# 폰과 큰 화면에서 잰 것
 
 \`npm run build && npm run phone\`이 지은 사이트를 Chrome에서 열어 재고 이 파일을 씁니다(\`tools/phone.mjs\`). 손으로 고치지 않습니다. 실제 휴대폰이 아니라 창의 폭을 바꿔 잰 것입니다. 잰 날: ${day(0)}
@@ -114,6 +144,22 @@ const md = `# 폰과 큰 화면에서 잰 것
 | 폭 | 화면 | 가로 넘침 | 가장 작은 글자 | 가장 낮은 대비 | 44px보다 낮은 누르는 자리 | 문장 속 링크 |
 |---|---|---|---|---|---|---|
 ${rows.map((x) => `| ${x.w} | ${x.name} | ${Math.max(0, x.over)}px | ${Math.round(x.font * 10) / 10}px | ${x.pale[0]} | ${x.taps}개 중 ${x.small.length}개 | ${x.inline}개 |`).join('\n')}
+
+## 밀지 않고 바로 쓰기
+
+처음 온 분이 첫 화면을 열었을 때입니다. 숫자는 화면 맨 위에서 잰 자리(px)입니다.
+
+| 화면 크기 | 지역 칸 | "열기" | 온전히 보이고 눌리나 | 수첩 한 장의 아래 끝 |
+|---|---|---|---|---|
+${fold.map((x) => `| ${x.w}x${x.h} | ${x.q[0]}~${x.q[1]} | ${x.b[0]}~${x.b[1]} | ${x.q[2] && x.b[2] ? '예' : '아니오'} | ${x.sheet} |`).join('\n')}
+
+## HTML의 크기
+
+그 화면에서 쓰는 꾸밈을 HTML 안에 넣어, 스타일 파일을 기다리지 않고 그립니다(\`src/lib/style.mjs\`). 위의 여덟 화면을 네 폭에서 열고 나머지 네 화면도 열어, 정본에 있는데 HTML에 빠진 꾸밈이 ${missing.size}개인 것을 확인했습니다.
+
+| 화면 | HTML | 그 가운데 꾸밈 | 줄여 보낼 때(gzip) |
+|---|---|---|---|
+${['index.html', `r/${r.slug}/index.html`, `${place.slice(1)}index.html`, 'notebook/index.html', 'found/index.html', 'how/index.html'].map((f, i) => { const [, a, b, c] = size(decodeURIComponent(f)); return `| ${['첫 화면', '고르기', '병원 한 곳', '내 수첩', '세어 보니', '어떻게 세었나'][i]} | ${kb(a)} | ${kb(b)} | ${kb(c)} |`; }).join('\n')}
 
 ## 느릴 때, 끊겼을 때, 다시 왔을 때
 
@@ -132,8 +178,8 @@ await p.js(`(() => { const s = JSON.parse(localStorage['go-and-see:v1']); s.pick
 const F = (i) => `document.getElementById('s${i}')`;
 const put = async (i, src, then = '') => { await s.js(`new Promise((ok) => { ${F(i)}.onload = ok; ${F(i)}.src = '${src}'; })`); await wait(700); if (then) { await s.js(`(() => { const w = ${F(i)}.contentWindow; const d = w.document; ${then} })()`); await wait(900); } };
 await s.js(`localStorage['x'] = 1`);
-await put(0, `${BASE}/`, 'd.querySelector("[data-resume]").hidden = true;');
-await put(1, `${BASE}/?2`, 'd.querySelector("[data-try] [data-mark=good]").click(); w.scrollTo(0, d.querySelector("#try").getBoundingClientRect().top + w.scrollY - 30);');
+await put(0, `${BASE}/`, 'd.querySelector("[data-resume]").hidden = true; d.querySelector(".hero").classList.remove("back");');
+await put(1, `${BASE}/?2`, 'd.querySelector("[data-try] [data-mark=good]").click(); w.scrollTo(0, d.querySelector("#try").getBoundingClientRect().top + w.scrollY - 24);');
 await put(2, `${BASE}/r/${r.slug}/`);
 await put(3, `${BASE}/notebook/`, 'd.querySelector("#tab-visit").click(); w.scrollTo(0, 0);');
 await put(4, `${BASE}/notebook/?2`, 'd.querySelector("#tab-sum").click(); w.scrollTo(0, 0);');

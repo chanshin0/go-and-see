@@ -11,7 +11,7 @@
 | 자리 | 무엇 |
 |---|---|
 | `src/genrank.mjs` | GenRank.com API를 부르는 곳. 다른 파일에서는 부르지 않는다 |
-| `src/lib/` | 세기, 말 뽑기, 출처 나누기, 물음과 공식 자료. 화면을 모른다 |
+| `src/lib/` | 세기, 말 뽑기, 출처 나누기, 화면마다 꾸밈 고르기, 물음과 공식 자료. 화면을 모른다 |
 | `src/pages/`, `src/client/` | 화면 HTML, 스타일, 브라우저에서 도는 코드 |
 | `src/build.mjs`, `src/og.mjs` | 정적 사이트와 공유 그림 짓기 |
 | `scripts/` | 갱신(`refresh`), 원문에서 다시 줄이기(`derive-cache`), 검사(`check-site`), 미리 보기(`serve`) |

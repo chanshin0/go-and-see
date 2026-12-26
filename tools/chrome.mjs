@@ -35,7 +35,7 @@ export const HIDE = `(() => {
   if (location.pathname.startsWith('/stage')) return;
   const RE = /[가-힣A-Za-z0-9]{2,}(?:요양병원|한방병원|재활병원|요양원|병원|의원)|(?:0\\d{1,2}|1\\d{3})-\\d{3,4}(?:-\\d{4})?/g;
   const PLAIN = /^(요양병원|노인요양병원|노인전문병원|대학병원|종합병원|상급종합병원|요양원)$/;
-  const css = document.createElement('style'); css.textContent = '.hide-name{filter:blur(.36em);user-select:none}';
+  const css = document.createElement('style'); css.textContent = '.hide-name,.place-tabs button{filter:blur(.36em);user-select:none}';
   const wrap = (root) => {
     const it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const todo = [];
     while (it.nextNode()) { const n = it.currentNode; const p = n.parentElement; if (p && !p.closest('script,style,textarea,.hide-name,.foot') && n.data.match(RE)) todo.push(n); }

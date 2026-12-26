@@ -4,9 +4,9 @@ AI가 말한 요양병원을, 내일 가서 보고 물을 **수첩**으로 바�
 
 주소: https://chanshin0.github.io/go-and-see/
 
-**API를 부르는 곳:** [`src/genrank.mjs`](src/genrank.mjs). `https://www.genrank.com/api/v2`의 `/runs`, `/regions`, `/questions/{slug}/results` 세 주소를 부릅니다. 매주 [`scripts/refresh.mjs`](scripts/refresh.mjs)가 이것으로 답의 원문을 읽고, [`src/lib/derive.mjs`](src/lib/derive.mjs)가 화면에 쓸 것만 뽑아 [`weeks/`](weeks)에 저장하고, [`src/build.mjs`](src/build.mjs)가 화면을 짓습니다.
+**API를 부르는 곳:** [`src/genrank.mjs`](src/genrank.mjs). `https://www.genrank.com/api/v2`의 `/runs`, `/regions`, `/questions/{slug}/results` 세 주소를 부릅니다. 매주 [`scripts/refresh.mjs`](scripts/refresh.mjs)가 이것으로 답의 원문을 읽고, [`src/lib/derive.mjs`](src/lib/derive.mjs)가 화면에 쓸 것만 뽑아 [`weeks/`](weeks)에 저장하고, [`src/build.mjs`](src/build.mjs)가 화면을 짓습니다. 이 일을 매주 돌리는 작업은 [`.github/workflows/site.yml`](.github/workflows/site.yml)입니다.
 
-![화면 여섯 장: 첫 화면, 한 번 해 보기, 고르기, 가서 볼 것, 견주기, 세어 보니](docs/screens.png)
+![화면 여섯 장: 첫 화면, 빈 줄을 채운 수첩 한 장, 고르기, 가서 볼 것, 견주기, 세어 보니](docs/screens.png)
 
 병원 이름은 그림에서만 흐리게 했고, 붉은 글씨는 보여 주려고 꾸민 것입니다.
 
@@ -32,9 +32,9 @@ AI가 말한 요양병원을, 내일 가서 보고 물을 **수첩**으로 바�
 | 순위 화면에는 없는, 새로 센 사실 | `/`, `/found/`, 지역마다 "이 지역의 답에 없는 말" | `src/lib/unsaid.mjs`, `src/lib/facts.mjs`, 규칙은 `/how/` |
 | 출처와 GenRank.com 링크, 측정 주 | 옮긴 말마다, 센 수마다 | `src/pages/layout.mjs`의 `credit`, `src/pages/leaf.mjs`의 `quoteHtml`, `scripts/check-site.mjs` |
 | 비었을 때, 느릴 때, 끊겼을 때 | 아래 표 | `src/client/states.js`, `src/client/sw.js`, `test/states.test.mjs` |
-| 디자인과 휴대폰 화면 | 모든 화면, `docs/screens.png` | `DESIGN.md`, `src/client/style.css`, 잰 값은 `docs/phone.md` |
+| 디자인과 휴대폰 화면 | 모든 화면, `docs/screens.png` | `DESIGN.md`, `src/client/style.css`, 화면마다 HTML에 넣는 `src/lib/style.mjs`, 잰 값은 `docs/phone.md` |
 | 바로 쓰고 다시 오는 것 | `/`에서 동네를 적고 열기, 담아 둔 수첩 이어 쓰기, 새 주 알림 | `src/client/find.js`, `src/client/app.js`의 `resume` |
-| AI가 말하지 않은 것을 사람이 채우는 것 | `/`의 "빈 줄은 가서 채웁니다", `/notebook/`의 "가서"와 "견주기" | `src/client/app.js`의 `tryit`과 `board`, `src/lib/questions.mjs` |
+| AI가 말하지 않은 것을 사람이 채우는 것 | `/`의 수첩 한 장, `/notebook/`의 "가서"와 "견주기" | `src/client/app.js`의 `tryit`과 `board`, `src/lib/questions.mjs` |
 | 매주 스스로 갱신하는 것 | 화면마다 측정 주 | `.github/workflows/site.yml`, `tools/rehearse.mjs` |
 
 ## 비었을 때, 느릴 때, 끊겼을 때

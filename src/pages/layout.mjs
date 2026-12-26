@@ -1,5 +1,7 @@
 import { escapeHtml as e } from '../lib/text.mjs';
 
+/** 짓기(src/build.mjs)가 이 자리에 그 화면에서 쓰는 꾸밈을 넣는다 */
+export const STYLE = '/*STYLE*/';
 export const SITE = '가서 보세요';
 export const ISSUES = 'https://github.com/chanshin0/go-and-see/issues';
 const GENRANK = 'https://www.genrank.com/ko-kr';
@@ -50,7 +52,9 @@ export function page({ base, site, path, title, desc, og, body, cls = '', script
 <link rel="icon" href="${base}/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${base}/icon-180.png">
 <link rel="manifest" href="${base}/site.webmanifest">
-<link rel="stylesheet" href="${base}/style.css">
+<style>${STYLE}</style>
+<link rel="stylesheet" href="${base}/fonts.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="${base}/fonts.css"></noscript>
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body class="${cls}" data-base="${base}">
@@ -58,7 +62,7 @@ ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(
 ${noNav ? '' : `<header class="top"><a class="brand" href="${base}/"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M21 5.5C11 5 5 12 5.4 21 5.8 30 13 35 21 34.6 30 34 35.300 27.500 34.700 19 34 10.500 27 5 17.500 6.800"/></svg>${SITE}</a>
 <nav aria-label="주 메뉴"><a href="${base}/notebook/" data-notebook-link>내 수첩</a><a href="${base}/found/">세어 보니</a></nav></header>`}
 <main id="main">
-${body}
+${body.replace(/”(?=(에|라고|이라고|라는|이라는)[^가-힣]|(에|라고|이라고|라는|이라는) )/g, '”&#8288;')}
 </main>
 <footer class="foot">
 <p>출처: GenRank.com. AI가 이름을 댄 것은 그 병원이 좋다는 뜻이 아닙니다. 이 수첩은 어느 병원도 추천하지 않으며, 의학적 조언이 아닙니다.</p>
