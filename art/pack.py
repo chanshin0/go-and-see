@@ -7,6 +7,7 @@ from PIL import Image, ImageFilter
 SRC = sys.argv[1]; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'art'); os.makedirs(OUT, exist_ok=True)
 total = 0
 J = os.path.join(OUT, 'size.json'); SIZE = json.load(open(J)) if os.path.exists(J) else {}
+SIZE = {k: v for k, v in SIZE.items() if k.endswith('-at') or os.path.exists(os.path.join(OUT, k + '.avif'))} # 없앤 그림은 목록에서도 뺀다
 def save(im, name, q, webp=True):
     global total; SIZE[name] = list(im.size)
     f = os.path.join(OUT, name); im.save(f + '.avif', quality=q, speed=2); size = [os.path.getsize(f + '.avif')]
@@ -43,7 +44,7 @@ def shade(im, color, a, b):
     x = np.linspace(0, 1, im.width)[None, :, None]; k = np.clip((x - a) / (b - a), 0, 1); return Image.fromarray((np.asarray(im, float) * k + np.array(color, float) * (1 - k)).astype('uint8'))
 im = load('wide-night-w')
 if im:
-    h = im.height; w = round(h * 1200 / 630); im = im.convert('RGB').crop((im.width - w - round(im.width * .02), 0, im.width - round(im.width * .02), h)).resize((1200, 630), Image.LANCZOS); shade(im, (35, 41, 42), .24, .66).save(os.path.join(OUT, 'og-night.jpg'), quality=86)
+    h = im.height; w = round(h * 1200 / 630); im = im.convert('RGB').crop((im.width - w - round(im.width * .074), 0, im.width - round(im.width * .074), h)).resize((1200, 630), Image.LANCZOS); shade(im, (35, 41, 42), .24, .66).save(os.path.join(OUT, 'og-night.jpg'), quality=86)
 im = load('still-visit')
 if im:
     bg = Image.new('RGB', (1200, 630), (243, 236, 220)); im = clean(im); w = 640; im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS); bg.paste(im, (1200 - w + 6, 160), im); bg.save(os.path.join(OUT, 'og-day.jpg'), quality=88)

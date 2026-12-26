@@ -12,7 +12,7 @@
 ```sh
 node art/paper/pages.mjs
 blender -b --factory-startup -P art/table.py -- <폴더> 120 phone-night,phone-night-w,wide-night,wide-night-w,phone-morning-w,wide-morning-w,phone-dusk-w,wide-dusk-w
-blender -b --factory-startup -P art/table.py -- <폴더> 120 still-call,still-visit,still-after,still-sum,still-pick,still-stack,still-off,still-offline,still-empty,still-pair,still-tea
+blender -b --factory-startup -P art/table.py -- <폴더> 120 still-call,still-visit,still-after,still-sum,still-pick,still-stack,still-off,still-offline,still-empty,still-pair
 uv run --with pillow --with numpy python art/pack.py <폴더>
 ```
 
@@ -30,6 +30,6 @@ shoot('/어디/a.png', 1920, 1080, 64)
 bpy.ops.wm.save_as_mainfile(filepath='/어디/table.blend')                # 장면을 파일로 남길 때
 ```
 
-- 수첩의 붉은 글씨만 바꾸기: `node art/paper/pages.mjs '{"voice":"눈을 맞췄다","smell":"","as":"2"}'` 뒤에 `room('night', 'left2', 'right2')`.
+- 수첩의 붉은 글씨만 바꾸기: `node art/paper/pages.mjs '{"voice":"눈을 맞췄다","as":"2"}'` 뒤에 `room('night', 'left2', 'right2')`.
 - 빛을 새로 놓기: `room('night', lights=lambda: (pool(...), area(...)))`, 또는 `TIMES`에 때를 하나 더한다.
 - 길이의 단위는 10cm이고 식탁 면이 z=0이다. 수첩의 가운데는 (0.25, -0.35), 등불은 (1.98, 2.0), 카메라 쪽이 -y다.

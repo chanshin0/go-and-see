@@ -92,7 +92,7 @@ def group(before, p, rot, tilt=(0, 0)):
     e.location = p; e.rotation_euler = (*tilt, rot); return e
 
 def pencil(p, rot, tilt=0):
-    before = set(bpy.data.objects); red = mat('#B02A18', .28, coat=.8); L = 1.62
+    before = set(bpy.data.objects); red = mat('#A8210F', .5, coat=.2); L = 1.62
     def hexa(r0, r1, x0, x1, m):
         surf(lambda u, v: (x0 + (x1 - x0) * v, (r0 + (r1 - r0) * v) * math.cos(u * 2 * math.pi), (r0 + (r1 - r0) * v) * math.sin(u * 2 * math.pi)), m, 6, 1, smooth=False)
     hexa(.042, .042, 0, L, red); hexa(.0001, .042, -.004, 0, mat('#8E2113', .4)); hexa(.0425, .0425, .1, .17, mat('#C9A24B', .3, metal=.9))
@@ -129,9 +129,10 @@ def lampstand(p, on, k=1.0):
     ball((x, y, z + 2.8), .16, glow('#FFD9A0', 5 * k) if on else mat('#F2EDE0', .2))
     if on: lamp((x, y, z + 2.72), 1500 * k, .14, (1, .72, .42))
 
-def window(cx, z0, w, h, y, time):
+def window(cx, z0, w, h, y, time, drop=1.6):
     f = wood('#6B4A30', '#8A6444', '#A47E5A', .5, 5, 'Z'); wall = mat('#C9C2AE', .92, grain=.35, scale=5); D = .5
     for p, s in (((cx - w / 2 - 9, y + D / 2, 6), (18, D, 18)), ((cx + w / 2 + 9, y + D / 2, 6), (18, D, 18)), ((cx, y + D / 2, z0 / 2 - 2), (w, D, z0 + 4)), ((cx, y + D / 2, z0 + h + 4), (w, D, 8))): box(p, s, wall, .01)
+    if z0 > 2: box((cx, y + D / 2 - .012, z0 / 2 - 2), (44, D, z0 + 4), wall, .01) # 창을 올렸을 때 벽의 이음매를 가린다
     t = .13
     for p, s in (((cx - w / 2, y - .02, z0 + h / 2), (t, .3, h + t)), ((cx + w / 2, y - .02, z0 + h / 2), (t, .3, h + t)), ((cx, y - .02, z0 + h), (w + t, .3, t)), ((cx, y + .12, z0 + h / 2), (t, .14, h)), ((cx, y - .1, z0), (w + .5, .62, .12))): box(p, s, f, .015)
     for i in (1, 2): box((cx, y + .14, z0 + h * i / 3), (w, .07, .06), f, .01)
@@ -145,9 +146,14 @@ def window(cx, z0, w, h, y, time):
     for i, (c, yy, hh) in enumerate(zip(S[2], (34, 28, 22), (1.6, -.6, -2.6))):
         ph = random.random() * 9; surf(lambda u, v, yy=yy, hh=hh, ph=ph: ((u - .5) * 70 + cx, yy, -9 + v * (9 + hh + 1.5 * math.sin(u * 11 + ph) + .7 * math.sin(u * 27 + ph * 2))), glow(c, S[1]), 160, 1)
     if time == 'night':
-        for i in range(9): ball((cx - 14 + random.random() * 30, 21, -1.8 + random.random() * 2.6), .055, glow('#FFC77A', 6), 16)
+        dark = glow('#0A1319', .16); warm = [glow(c, .75) for c in ('#FFC77A', '#FFD9A0', '#F2B25E')] # 멀리 선 아파트 몇 채와 아직 켜진 창
+        for bx, bw, top_z in ((cx - 7.6, 2.6, 2.4), (cx - 4.2, 3.0, 1.3), (cx - .2, 2.5, 2.9), (cx + 3.2, 3.2, 1.7)):
+            surf(lambda u, v: (bx + (u - .5) * bw, 30, -9 + v * (9 + top_z)), dark, 1, 1)
+            for i in range(4):
+                for j in range(9):
+                    if random.random() < .24: surf(lambda u, v: (bx + (i - 1.5) * bw / 4.6 + (u - .5) * .26, 29.9, top_z - .55 - j * .62 + (v - .5) * .22), random.choice(warm), 1, 1)
     cu = linen(); x0 = cx - w / 2 - .5
-    surf(lambda u, v: (x0 + u * 1.5 * (1 - .22 * math.sin(v * 3.1)), y - .28 + .1 * math.sin(u * 30 + .4 * math.sin(v * 4)) + .03 * math.sin(u * 71), z0 - 1.6 + v * (h + 2.3)), cu, 200, 30)
+    surf(lambda u, v: (x0 + u * 1.5 * (1 - .22 * math.sin(v * 3.1)), y - .28 + .1 * math.sin(u * 30 + .4 * math.sin(v * 4)) + .03 * math.sin(u * 71), z0 - drop + v * (h + .7 + drop)), cu, 200, 30)
 
 def table(y0=-6, y1=3.9, x0=-20, x1=14):
     n = 6; d = (y1 - y0) / n
@@ -157,20 +163,32 @@ def table(y0=-6, y1=3.9, x0=-20, x1=14):
 TIMES = {
     'night': dict(sky=(.42, .55, .66), dim=.15, lamp=1, exposure=.4, lights=lambda: (area((-3, 5.2, 6), 130, 4, (.5, .68, .9), (0, -1, 0)), area((3, -8, 7), 80, 6, (1, .76, .54), (0, 0, 0)), pool((1.75, 1.75, 1.98), (.15, -.45, 0), 300))),
     'dawn': dict(sky=(.75, .72, .8), dim=.22, lamp=.3, exposure=.2, lights=lambda: (area((-1.5, 5.6, 5), 260, 5, (1, .74, .62), (0, -1, 0)), area((4, -6, 7), 60, 7, (.72, .8, 1), (0, 0, 0)))),
-    'morning': dict(sky=(.9, .95, 1), dim=.55, lamp=0, exposure=.3, lights=lambda: (sun(31, -34, 5.2), area((-1.5, 5.6, 5.4), 240, 5, (.9, .96, 1), (0, -1, 0)), area((4, -7, 8), 260, 8, (1, .95, .86), (0, 1, 0)))),
-    'dusk': dict(sky=(1, .8, .68), dim=.25, lamp=0, exposure=.25, lights=lambda: (sun(25, -36, 8, (1, .62, .34)), area((-1.5, 5.6, 5.4), 160, 5, (1, .72, .5), (0, -1, 0)), area((4, -7, 8), 230, 8, (1, .84, .74), (0, 1, 0)))),
+    'morning': dict(sky=(.9, .95, 1), dim=.55, lamp=0, exposure=.3, sun=(31, -34, 5.2), lights=lambda: (area((-1.5, 5.6, 5.4), 240, 5, (.9, .96, 1), (0, -1, 0)), area((4, -7, 8), 260, 8, (1, .95, .86), (0, 1, 0)))),
+    'dusk': dict(sky=(1, .8, .68), dim=.25, lamp=0, exposure=.25, sun=(25, -36, 8, (1, .62, .34)), lights=lambda: (area((-1.5, 5.6, 5.4), 160, 5, (1, .72, .5), (0, -1, 0)), area((4, -7, 8), 230, 8, (1, .84, .74), (0, 1, 0)))),
 }
 def pool(at, to, power, color=(1, .77, .5)):
     """등갓 아래로 떨어지는 빛 웅덩이. 수첩이 가장 먼저 보이게 한다."""
     d = bpy.data.lights.new('pool', 'SPOT'); d.energy = power; d.spot_size = math.radians(118); d.spot_blend = 1; d.shadow_soft_size = .3; d.color = color; o = bpy.data.objects.new('pool', d); bpy.context.collection.objects.link(o); o.location = at; o.rotation_euler = (Vector(to) - Vector(at)).to_track_quat('-Z', 'Y').to_euler(); return o
 
-def room(time='night', left='left1', right='right1', window_x=-3.4, lights=None):
+def leaflet(p, rot):
+    """세 번 접은 이름 없는 안내지. 전화로 들은 시각을 붉은 색연필로 적어 두었다."""
+    before = set(bpy.data.objects); w, h = 1.0, 2.1; m = paper(os.path.join(PAPER, 'leaflet.png')); back = mat('#EDE6D3', .85)
+    surf(lambda u, v: ((u - .5) * w, (v - .5) * h, .012), back, 1, 1, .008)
+    surf(lambda u, v: ((u - .5) * w * .985, (v - .5) * h, .022 + .06 * math.sin(u * math.pi * .5)), back, 24, 1, .008)
+    surf(lambda u, v: ((u - .5) * w, (v - .5) * h, .034 + .17 * u ** 1.6), m, 30, 1, .008); group(before, p, rot)
+
+def room(time='night', left='left1', right='right1', window_x=-3.4, lights=None, window_z=1.9):
     """식탁 장면을 처음부터 짓는다. 카메라는 놓지 않는다(view로 놓는다).
-    time은 TIMES의 이름, left와 right는 수첩 두 쪽의 그림, lights를 주면 그 때의 빛 대신 쓴다."""
+    time은 TIMES의 이름, left와 right는 수첩 두 쪽의 그림, window_z는 창턱의 높이(올리면 벽만 보이고 해는 그만큼 높은 데서 든다),
+    lights를 주면 그 때의 빛 대신 쓴다."""
     t = TIMES[time]; start(t['sky'], t['dim'])
-    table(); window(window_x, 1.9, 4.6, 6.2, 6, time); notebook((.25, -.35, .035), math.radians(-7), left, right); lampstand((1.98, 2.0, 0), t['lamp'] > 0, t['lamp'])
-    pencil((1.86, -1.75, .043), math.radians(66)); cup((-2.15, 1.35, 0)); handset((-2.35, -.75, 0), math.radians(14))
-    (lights or t['lights'])(); bpy.context.scene.view_settings.exposure = t['exposure']
+    table(); window(window_x, window_z, 4.6, 6.2, 6, time, 1.6 if window_z < 2 else .2); notebook((.25, -.35, .035), math.radians(-7), left, right); lampstand((1.98, 2.0, 0), t['lamp'] > 0, t['lamp'])
+    pencil((1.86, -1.75, .043), math.radians(66)); cup((-.95, 1.75, 0)); handset((-2.2, -1.0, 0), math.radians(12)); leaflet((-2.35, .95, 0), math.radians(9))
+    if lights: lights()
+    else:
+        t['lights']()
+        if 'sun' in t: up, *rest = t['sun']; sun(math.degrees(math.atan(math.tan(math.radians(up)) + (window_z - 1.9) / 7.6)), *rest)
+    bpy.context.scene.view_settings.exposure = t['exposure']
 
 def view(at, to, lens=50, blur=3.2, focus=(.6, -.4, .15)):
     """카메라 하나. 초점은 수첩 오른쪽 쪽에 맞춘다."""
@@ -200,10 +218,8 @@ def steam(p):
 
 LIGHT = { # 오려 낸 물건에 드는 빛: 하늘색, 세기, 등(자리, 세기, 크기, 색), 되비치는 빛
     'day': ((1, .97, .92), .8, ((-5, 4, 8), 760, 2.4, (1, .94, .84)), ((6, -6, 6), 170, 8, (.92, .96, 1))),
-    'night': ((.5, .6, .7), .1, ((-2.8, .6, 4.6), 700, .8, (1, .80, .56)), ((5, -7, 5), 130, 7, (.6, .72, .9))),
-    'dusk': ((1, .86, .74), .55, ((-7, 3, 4), 1050, 1.6, (1, .66, .38)), ((6, -6, 6), 170, 8, (1, .88, .84))),
 }
-STILL = {'call': 'night', 'visit': 'day', 'after': 'dusk', 'sum': 'day', 'pick': 'day', 'stack': 'day', 'off': 'day', 'offline': 'day', 'empty': 'day', 'pair': 'day', 'tea': 'day'}
+STILL = {'call': 'day', 'visit': 'day', 'after': 'day', 'sum': 'day', 'pick': 'day', 'stack': 'day', 'off': 'day', 'offline': 'day', 'empty': 'day', 'pair': 'day'}
 def still(kind):
     """오려 낸 물건: 종이빛 바탕에 물건과 그림자만 놓는다. 물건은 식탁에 있던 것들이다."""
     c, k, (a, ap, az, ac), (b, bp_, bz, bc) = LIGHT[STILL[kind]]; start(c, k, clear=True); area(a, ap, az, ac, (0, 0, 0)); area(b, bp_, bz, bc, (0, 0, 0))
@@ -225,22 +241,23 @@ def still(kind):
     if kind == 'offline': notebook((.1, .1, .035), r(-8), 'left0', 'right0'); handset((-1.95, -.25, 0), r(14))
     if kind == 'empty': notebook((0, 0, .035), r(-8), 'left0', 'right0'); pencil((1.75, -1.2, .043), r(66))
     if kind == 'pair': leaf((-.85, .05, .01), 1.4, 1.96, 'pair1', r(6)); leaf((.85, -.05, .02), 1.4, 1.96, 'pair2', r(-6))
-    if kind == 'tea': cup((0, 0, 0)); steam((0, 0, 0))
 
 # 오려 낸 물건의 가운데(x, y, z)와 담을 폭, 그림의 가로와 세로. 카메라의 각도는 모두 같다
-FRAME = {'call': (.2, -.1, .1, 3.5, 720, 520), 'visit': (.25, -.05, .1, 3.7, 760, 520), 'after': (.45, .1, .3, 5.5, 760, 460), 'sum': (0, -.1, .1, 4.5, 760, 460), 'pick': (0, 0, .15, 2.9, 640, 560), 'stack': (.25, -.05, .2, 3.0, 640, 560), 'off': (.35, 0, 1.55, 5.0, 640, 760), 'offline': (-.2, 0, .1, 4.9, 760, 460), 'empty': (.2, -.05, .1, 4.5, 760, 460), 'pair': (0, 0, .1, 3.7, 720, 480), 'tea': (.05, 0, .55, 2.2, 520, 560)}
+FRAME = {'call': (.2, -.1, .1, 3.5, 720, 520), 'visit': (.25, -.05, .1, 3.7, 760, 520), 'after': (.45, .1, .3, 5.5, 760, 460), 'sum': (0, -.1, .1, 4.5, 760, 460), 'pick': (0, 0, .15, 2.9, 640, 560), 'stack': (.25, -.05, .2, 3.0, 640, 560), 'off': (.35, 0, 1.55, 5.0, 640, 760), 'offline': (-.2, 0, .1, 4.9, 760, 460), 'empty': (.3, -.05, .1, 4.9, 760, 460), 'pair': (0, 0, .1, 3.7, 720, 480)}
 CAM = {
     # 자리, 보는 곳, 렌즈, 조리개, 가로, 세로. 렌즈는 짧은 변이 아니라 가로에 맞춘다
-    'phone': ((1.5, -9.4, 5.7), (-.12, .5, 1.88), 55, 3.2, 1000, 1150),
+    'phone': ((.9, -9.0, 6.3), (-.1, .45, 1.5), 60, 3.2, 1000, 1150),
     'wide': ((-1.2, -11.6, 5.9), (-3.3, .5, 1.62), 30, 3.2, 2200, 880),
     'low': ((2.6, -5.6, 2.3), (.1, .9, 1.35), 46, 2.0, 1000, 1150),
 }
+# 휴대폰 구도는 제목 뒤가 조용한 벽이 되도록 창을 화면 위로 올린다
+ROOM = {'phone': dict(window_z=4.6), 'wide': dict(window_x=-2.3), 'low': {}}
 if __name__ == '__main__':
     out, samples, names = ARGS[0], int(ARGS[1]), ARGS[2].split(','); k = float(ARGS[3]) if len(ARGS) > 3 else 1
     for name in names:
         cam, time, *w = name.split('-')
         if cam == 'still':
             still(time); x0, y0, z0, wide, x, y = FRAME[time]; d = 15; e = math.radians(37); camera((x0 + d * math.cos(e) * .09, y0 - d * math.cos(e), z0 + d * math.sin(e)), (x0, y0, z0), 36 * d / wide)
-            bpy.context.scene.view_settings.exposure = {'day': -.62, 'night': .5, 'dusk': .35}[STILL[time]]; shoot(os.path.join(out, f'{name}.png'), int(x * k), int(y * k), samples, film='Standard' if STILL[time] == 'day' else 'AgX'); continue
+            bpy.context.scene.view_settings.exposure = -.62; shoot(os.path.join(out, f'{name}.png'), int(x * k), int(y * k), samples, film='Standard'); continue
         at, to, lens, blur, x, y = CAM[cam]; pages = ('left1', 'right1') if w else ('left0', 'right0')
-        room(time, *pages, window_x=-2.3 if cam == 'wide' else -3.4); view(at, to, lens, blur); shoot(os.path.join(out, f'{name}.png'), int(x * k), int(y * k), samples)
+        room(time, *pages, **ROOM[cam]); view(at, to, lens, blur); shoot(os.path.join(out, f'{name}.png'), int(x * k), int(y * k), samples)
