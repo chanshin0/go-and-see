@@ -4,3 +4,5 @@ dist/
 .env*
 .DS_Store
 shots/
+art/paper/out/
+__pycache__/
