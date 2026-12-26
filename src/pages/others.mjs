@@ -150,7 +150,7 @@ export function differencePage(ctx) {
 
 export function aboutPage(ctx) {
   return page({
-    ...ctx, path: '/about/', cls: 'plain', og: 'og/about.png',
+    ...ctx, path: '/about/', cls: 'plain about', og: 'og/about.png',
     title: '만든 사람', desc: '깊은 산속 명상치유센터에서 AI 일을 하는 사람이 만들었습니다. 찾아보는 일은 AI가 하고, 사람은 가서 서로를 보기를 바랍니다.',
     body: `<div class="wrap read"><h1>만든 사람</h1>
 <p class="lead big">저는 깊은 산속에 있는 명상치유센터에서 AI 일을 합니다. 찾아보는 일은 AI가 맡고, 사람은 가서 서로를 볼 수 있어야 한다고 믿습니다.</p>

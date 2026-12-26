@@ -432,6 +432,8 @@
   }
   const ordered = () => [...store.picks].sort((a, b) => store.order.indexOf(a.id) - store.order.indexOf(b.id));
 
+  // 표시와 그 뜻. 뜻은 화면에도 작게 적는다
+  const mark = (k) => `<span class="m">${SVG[k]}<span aria-hidden="true">${SVG[k].match(/aria-label="([^"]+)"/)[1]}</span></span>`;
   function board(el) {
     const ps = ordered();
     const all = new Map(ps.map((p) => [p.id, filledItems(p)]));
@@ -440,12 +442,13 @@
     const keys = new Map();
     for (const items of all.values()) for (const i of items) if (!keys.has(i.k)) keys.set(i.k, i.s);
     const side = ps.length > 1 && any;
-    const cmp = [...keys].filter(([k]) => k !== 'a-scene').map(([k, s]) => `<li><h4>${esc(s)}</h4><ul class="tally">${ps.map((p) => { const x = all.get(p.id).find((i) => i.k === k); return `<li><span class="vh">${esc(p.name)}</span><b aria-hidden="true">${esc(shortName(p.name))}</b>${x ? '' : '<small>적지 않음</small>'}${x?.m ? SVG[x.m] : ''}${x?.t ? `<p class="hand">${esc(x.t)}</p>` : ''}</li>`; }).join('')}</ul></li>`).join('');
+    const cmp = [...keys].filter(([k]) => k !== 'a-scene').map(([k, s]) => `<li><h4>${esc(s)}</h4><ul class="tally">${ps.map((p) => { const x = all.get(p.id).find((i) => i.k === k); return `<li><span class="vh">${esc(p.name)}</span><b aria-hidden="true">${esc(shortName(p.name))}</b>${x ? '' : '<small>적지 않음</small>'}${x?.m ? mark(x.m) : ''}${x?.t ? `<p class="hand">${esc(x.t)}</p>` : ''}</li>`; }).join('')}</ul></li>`).join('');
     const named = (p) => { const t = document.createElement('template'); t.innerHTML = store.html[p.id] || ''; return $('.named', t.content)?.textContent || ''; };
+    el.classList.toggle('three', ps.length > 2);
     el.innerHTML = `<div class="sum-head"><h2>${any ? '내가 보고 온 것' : '아직 적은 것이 없습니다'}</h2>
 <p class="lead">${any ? `${ps.length > 1 ? '마음이 가는 차례로 옮겨 보세요. 이 차례는 점수가 아니라 내 마음입니다.' : '한 곳을 더 담으면 나란히 놓고 볼 수 있습니다.'}` : '“가서”에서 표시하거나 적으면, 여기에 나란히 놓입니다.'}</p></div>
 ${any ? `<ol class="board">${ps.map((p, i) => card(p, all.get(p.id), i, ps.length, side)).join('')}</ol>
-${side && cmp ? `<div class="cmp-wrap n${ps.length}" style="--n:${ps.length}"><h3>하나씩 나란히</h3><ul class="cmp-names" aria-hidden="true">${ps.map((p) => `<li>${esc(shortName(p.name))}</li>`).join('')}</ul><ol class="cmp">${cmp}</ol></div>` : ''}
+${side && cmp ? `<div class="cmp-wrap" style="--n:${ps.length}"><h3>하나씩 나란히</h3><ul class="cmp-names" aria-hidden="true">${ps.map((p) => `<li>${esc(shortName(p.name))}</li>`).join('')}</ul><ol class="cmp">${cmp}</ol></div>` : ''}
 <div class="none-print"><button type="button" class="btn" data-send>형제에게 보내기</button> <button type="button" class="plainbtn" data-print-sum>이 장 인쇄</button></div>` : ''}
 <div class="below"><p><strong>AI가 한 말은 여기로 내렸습니다</strong></p>${ps.map((p) => `<p>${esc(p.name)}: ${esc(named(p))}</p>`).join('')}<p>이름이 많이 나온 것은 좋은 병원이라는 뜻이 아닙니다. 출처: GenRank.com${[...new Map(ps.filter((p) => p.ask).map((p) => [p.ask, p])).values()].map((p) => `, <a href="${esc(p.ask)}" rel="noopener">“${esc(p.asked)}”에 AI들이 한 답</a>`).join('')}</p></div>`;
     $$('[data-move]', el).forEach((b) => b.addEventListener('click', () => {
@@ -463,7 +466,7 @@ ${side && cmp ? `<div class="cmp-wrap n${ps.length}" style="--n:${ps.length}"><h
     rest.sort((a, b) => (rank[a.m] ?? 3) - (rank[b.m] ?? 3));
     return `<li><header><h3>${esc(p.name)}</h3>${n > 1 ? `<div class="move"><button type="button" data-id="${esc(p.id)}" data-move="-1" aria-label="${esc(p.name)} 위로"${i ? '' : ' disabled'}>↑</button><button type="button" data-id="${esc(p.id)}" data-move="1" aria-label="${esc(p.name)} 아래로"${i < n - 1 ? '' : ' disabled'}>↓</button></div>` : ''}</header>
 ${scene ? `<p class="mine">${esc(scene)}</p>` : ''}
-${side ? (items.length ? `<ul class="quick">${rest.filter((x) => x.m).map((x) => `<li>${SVG[x.m]}${esc(x.s)}</li>`).join('')}</ul>` : '<p class="hint">아직 적은 것이 없습니다.</p>') : rest.length ? `<ul class="tally">${rest.map((x) => `<li>${x.m ? SVG[x.m] : '<span></span>'}<div><p>${esc(x.s)}</p>${x.t ? `<p class="hand">${esc(x.t)}</p>` : ''}</div></li>`).join('')}</ul>` : '<p class="hint">아직 적은 것이 없습니다.</p>'}</li>`;
+${side ? (items.length ? `<ul class="quick">${rest.filter((x) => x.m).map((x) => `<li>${SVG[x.m]}${esc(x.s)}</li>`).join('')}</ul>` : '<p class="hint">아직 적은 것이 없습니다.</p>') : rest.length ? `<ul class="tally">${rest.map((x) => `<li>${x.m ? mark(x.m) : '<span></span>'}<div><p>${esc(x.s)}</p>${x.t ? `<p class="hand">${esc(x.t)}</p>` : ''}</div></li>`).join('')}</ul>` : '<p class="hint">아직 적은 것이 없습니다.</p>'}</li>`;
   }
 
   const WORD = { good: '○', hmm: '△', bad: '×' };
