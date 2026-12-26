@@ -5,11 +5,18 @@ import { aiName } from './leaf.mjs';
 
 const uniq = (a) => [...new Set(a)];
 
+/** 위의 수에는 들어 있지만 고르기 목록에서는 따로 두거나 뺀 이름 */
+function apart(c) {
+  const out = c.places.length - c.visitable.length;
+  const parts = [c.homes.length ? `요양원으로 보이는 ${comma(c.homes.length)}곳` : '', out ? `이름만으로 알 수 없어 뺀 ${comma(out)}개` : ''].filter(Boolean);
+  return parts.length ? ` 여기에는 고르기에서 따로 둔 이름도 들어 있습니다: ${parts.join(', ')}.` : '';
+}
+
 /** 지역 화면 맨 위 한 문장. 모든 수는 원자료에서 센다. */
 export function regionLead(r) {
   const c = countRegion(r);
   if (!c.places.length) return `${r.short}에서 AI들이 이름을 댄 곳이 아직 없습니다.`;
-  return `지난 ${howMany(r.weeks.length, '주')} 동안 AI ${howMany(c.ais.length, '곳').replace(' 곳', '')}에 “${r.question.text}”라고 물었더니 모두 ${comma(c.places.length)}곳의 이름이 나왔습니다. 둘 이상이 말한 곳은 ${comma(c.many.length)}곳이고, 나머지 ${comma(c.one.length)}곳은 한 AI만 말했습니다.`;
+  return `지난 ${howMany(r.weeks.length, '주')} 동안 AI ${howMany(c.ais.length, '곳').replace(' 곳', '')}에 “${r.question.text}”라고 물었더니 모두 ${comma(c.places.length)}곳의 이름이 나왔습니다. 둘 이상이 말한 곳은 ${comma(c.many.length)}곳이고, 나머지 ${comma(c.one.length)}곳은 한 AI만 말했습니다.${apart(c)}`;
 }
 
 /** 순위 화면에는 나오지 않는, 이 지역에서 참인 것. 드문 것부터 최대 넷. */

@@ -57,6 +57,8 @@ export function makeOg({ write, regions, paths, nation, countRegion }) {
   save('home', { kicker: '가서 보세요', title: '내일 요양병원에 가 보시나요?', hand: '물을 것, 볼 것 적어 드려요', foot: src });
   save('notebook', { kicker: '가서 보세요', title: '내 수첩', hand: '본 대로 적어 두세요', foot: '적은 것은 이 기기에만 남습니다' });
   save('difference', { kicker: '가서 보세요', title: '요양병원과 요양원은 어떻게 다른가', hand: '가기 전에 이것부터', foot: '출처: 법제처 찾기쉬운 생활법령정보' });
+  save('how', { kicker: '가서 보세요', title: '어떻게 세었나', hand: '한 번만 나와도 셌습니다', foot: src });
+  save('about', { kicker: '가서 보세요', title: '왜 만들었나', hand: '사람은 가서 봅니다', foot: src });
   if (nation.all.length) save('found', { kicker: '세어 보니', title: unsaidTitle(nation), hand: '그래서 가서 봅니다', foot: src });
   for (const r of regions) {
     const c = countRegion(r);

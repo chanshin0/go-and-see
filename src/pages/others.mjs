@@ -81,7 +81,7 @@ ${secs.map((s) => `<section id="${s.id}"><h2>${e(s.h)}</h2>${s.b}${cr}</section>
 export function howPage(ctx) {
   const { base, regions, nation: N } = ctx;
   return page({
-    ...ctx, path: '/how/', cls: 'plain', og: 'og/home.png',
+    ...ctx, path: '/how/', cls: 'plain', og: 'og/how.png',
     title: '어떻게 세었나', desc: 'GenRank.com이 매주 모으는 AI의 답 원문에서 이름, 말, 출처를 어떻게 세고 무엇을 뺐는지, 그리고 이 자료로 알 수 없는 것을 적었습니다.',
     body: `<div class="wrap read"><h1>어떻게 세었나</h1>
 <h2>자료</h2><p>GenRank.com은 매주 일요일, 여러 AI에 같은 질문을 하고 답 원문과 출처를 모읍니다. 저희는 그 가운데 “○○ 요양병원 추천해 줘”라는 질문 ${comma(regions.length)}개 지역의 답을 API로 읽었습니다. 지금 화면은 ${weekWord(N.weeks[0], true)}부터 ${weekWord(N.now)}까지 받은 답 ${comma(N.all.length)}개로 만들었습니다. 새 주의 측정이 끝나면 다시 읽어 갱신합니다.</p>
@@ -147,7 +147,7 @@ export function differencePage(ctx) {
 
 export function aboutPage(ctx) {
   return page({
-    ...ctx, path: '/about/', cls: 'plain', og: 'og/home.png',
+    ...ctx, path: '/about/', cls: 'plain', og: 'og/about.png',
     title: '만든 사람', desc: '깊은 산속 명상치유센터에서 AI 일을 하는 사람이 만들었습니다. 찾아보는 일은 AI가 하고, 사람은 가서 서로를 보기를 바랍니다.',
     body: `<div class="wrap read"><h1>만든 사람</h1>
 <p class="lead big">저는 깊은 산속에 있는 명상치유센터에서 AI 일을 합니다. 찾아보는 일은 AI가 맡고, 사람은 가서 서로를 볼 수 있어야 한다고 믿습니다.</p>
