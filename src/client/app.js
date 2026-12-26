@@ -8,6 +8,11 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+  // 수첩의 네 자리, 자리마다의 그림과 빛
+  const TABS = [['tonight', '전화'], ['visit', '가서'], ['after', '다녀와서'], ['sum', '견주기']];
+  const THING = { tonight: 'call', visit: 'visit', after: 'after', sum: 'sum' };
+  const LIGHT = { tonight: 'night', visit: 'day', after: 'dusk', sum: 'day' };
+
   // ── 기억: 이 기기 안에만 둔다 ─────────────────────────────
   const empty = () => ({ picks: [], marks: {}, text: {}, num: {}, bell: {}, order: [], html: {}, seen: {} });
   let store = empty();
@@ -96,7 +101,7 @@
 
   function keepOffline() {
     const sw = navigator.serviceWorker?.controller;
-    if (sw && store.picks.length) sw.postMessage({ keep: [`${BASE}/notebook/`, `${BASE}/fonts.css`, `${BASE}/app.js`, ...store.picks.map((p) => BASE + encodeURI(p.path))] });
+    if (sw && store.picks.length) sw.postMessage({ keep: [`${BASE}/notebook/`, `${BASE}/fonts.css`, `${BASE}/app.js`, ...TABS.map(([k]) => `${BASE}/art/${THING[k]}.avif`), ...store.picks.map((p) => BASE + encodeURI(p.path))] });
   }
 
   // ── 수첩 한 장을 쓸 수 있게 ─────────────────────────────
@@ -219,6 +224,13 @@
     const r = SAY.resume(store.picks, local(new Date()), wrote);
     if (r) {
       p.hidden = false; $('.hero').classList.add('back');
+      // 가는 날에는 아침, 다녀온 뒤에는 저녁 빛의 식탁을 보인다
+      const light = { visit: 'morning', after: 'dusk', sum: 'dusk' }[r.part];
+      if (light) {
+        $('.hero').dataset.light = light; document.body.dataset.light = light;
+        const ink = $('.ink-layer'); if (ink) ink.hidden = true;
+        $$('[data-art] > picture:first-child > *').forEach((x) => ['srcset', 'src'].forEach((k) => { if (x.hasAttribute(k)) x.setAttribute(k, x.getAttribute(k).replace('-night.', `-${light}.`)); }));
+      }
       p.innerHTML = `<span>${esc(r.say)}</span> <a class="btn" href="${BASE}/notebook/">${esc(r.go)}</a>`;
       $('a', p).addEventListener('click', () => sessionStorage.setItem('part', r.part));
     }
@@ -296,8 +308,6 @@
     hmm: '<svg viewBox="0 0 40 40" role="img" aria-label="모르겠다"><path d="M20.500 5.500C16 14 10 24 5 33.500 15 32.600 25 33 35.300 32.800 31 23.500 25.500 14 19.600 6.800"/></svg>',
     bad: '<svg viewBox="0 0 40 40" role="img" aria-label="걸린다"><path d="M7 7.500C15 15 25 25.500 33.600 33.400M33 6.500C25 15 15 25 6.500 34"/></svg>',
   };
-  const TABS = [['tonight', '전화'], ['visit', '가서'], ['after', '다녀와서'], ['sum', '견주기']];
-
   async function notebook() {
     const root = $('[data-notebook]'); if (!root) return;
     const hash = decodeURIComponent(location.hash);
@@ -323,10 +333,10 @@
       $('[data-empty]').hidden = has;
       filled.hidden = !has;
       $('[data-blank-wrap]').hidden = has && !onlyBlank;
-      if (!has) return;
+      if (!has) { document.body.removeAttribute('data-light'); return; }
       let part = sessionStorage.getItem('part') || startPart();
       let cur = store.picks.find((p) => p.id === sessionStorage.getItem('cur'))?.id || store.picks[0].id;
-      filled.innerHTML = `<section class="cover"><h1>내 수첩</h1><details class="sched"${sessionStorage.getItem('sched') === '1' ? ' open' : ''}><summary><span data-sched>${sched()}</span></summary><ol class="trip">${store.picks.map(trip).join('')}</ol></details></section>
+      filled.innerHTML = `<section class="cover">${TABS.map(([k]) => `<picture class="thing" data-thing="${k}" hidden><source type="image/avif" srcset="${BASE}/art/${THING[k]}.avif"><img src="${BASE}/art/${THING[k]}.webp" alt="" loading="lazy"></picture>`).join('')}<h1>내 수첩</h1><details class="sched"${sessionStorage.getItem('sched') === '1' ? ' open' : ''}><summary><span data-sched>${sched()}</span></summary><ol class="trip">${store.picks.map(trip).join('')}</ol></details></section>
 <div class="tabs"><div class="tabs-in"><div class="when-tabs" role="tablist" aria-label="언제">${TABS.map(([k, w]) => `<button type="button" role="tab" id="tab-${k}" data-tab="${k}" aria-controls="panel">${w}</button>`).join('')}</div>
 <div class="place-tabs" role="group" aria-label="어느 곳">${store.picks.length > 1 ? store.picks.map((p) => `<button type="button" data-cur="${esc(p.id)}" aria-label="${esc(p.name)}">${esc(shortName(p.name))}</button>`).join('') : ''}</div></div></div>
 <div id="panel" role="tabpanel"><div data-leaves></div><section class="sum" data-sum></section></div>
@@ -342,8 +352,13 @@
         $('[data-when]', l).textContent = [dayWord(p.date), timeWord(p.time)].filter(Boolean).join(' ');
         leaves.append(l); wake(l);
       }
+      let was;
       const show = () => {
         $$('[data-tab]', filled).forEach((b) => { const on = b.dataset.tab === part; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+        document.body.dataset.light = LIGHT[part];
+        $('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(document.body).getPropertyValue('--band').trim());
+        $$('[data-thing]', filled).forEach((x) => { const on = x.dataset.thing === part; if (on && x.hidden && was) x.classList.add('now'); x.hidden = !on; });
+        was = part;
         $('#panel').setAttribute('aria-labelledby', `tab-${part}`);
         $$('[data-cur]', filled).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cur === cur)));
         $('.place-tabs', filled).hidden = part === 'sum' || store.picks.length < 2;
@@ -382,7 +397,7 @@
   }
   const sched = () => {
     const ds = [...new Set(store.picks.map((p) => dayWord(p.date)).filter(Boolean))];
-    return `${ds.length === 1 ? ds[0] : ds.length ? `${ds.length}일에 나눠서` : '가는 날 고르기'}, ${['', '한', '두', '세'][store.picks.length]} 곳. 고치기`;
+    return `${ds.length === 1 ? ds[0] : ds.length ? `${ds.length}일에 나눠서` : '가는 날 고르기'}, ${['', '한', '두', '세'][store.picks.length]}\u00a0곳. 고치기`;
   };
   const trip = (p) => `<li data-trip="${esc(p.id)}"><p class="name">${esc(p.name)} <small>${esc(p.regionName)}</small></p><p class="hint" data-fresh hidden></p>
 <div class="row"><label class="vh" for="d-${esc(p.id)}">${esc(p.name)} 가는 날</label><input id="d-${esc(p.id)}" type="date" name="date" value="${esc(p.date)}"><label class="vh" for="t-${esc(p.id)}">${esc(p.name)} 가는 시각</label><input id="t-${esc(p.id)}" type="time" name="time" value="${esc(p.time)}"></div>
@@ -419,12 +434,12 @@
     const keys = new Map();
     for (const items of all.values()) for (const i of items) if (!keys.has(i.k)) keys.set(i.k, i.s);
     const side = ps.length > 1 && any;
-    const cmp = [...keys].filter(([k]) => k !== 'a-scene').map(([k, s]) => `<li><h4>${esc(s)}</h4><ul class="tally">${ps.map((p) => { const x = all.get(p.id).find((i) => i.k === k); return `<li>${x?.m ? SVG[x.m] : '<span></span>'}<div><p>${esc(p.name)}${x ? '' : ' <small>적지 않음</small>'}</p>${x?.t ? `<p class="hand">${esc(x.t)}</p>` : ''}</div></li>`; }).join('')}</ul></li>`).join('');
+    const cmp = [...keys].filter(([k]) => k !== 'a-scene').map(([k, s]) => `<li><h4>${esc(s)}</h4><ul class="tally">${ps.map((p) => { const x = all.get(p.id).find((i) => i.k === k); return `<li><span class="vh">${esc(p.name)}</span>${x ? '' : '<small>적지 않음</small>'}${x?.m ? SVG[x.m] : ''}${x?.t ? `<p class="hand">${esc(x.t)}</p>` : ''}</li>`; }).join('')}</ul></li>`).join('');
     const named = (p) => { const t = document.createElement('template'); t.innerHTML = store.html[p.id] || ''; return $('.named', t.content)?.textContent || ''; };
-    el.innerHTML = `<h2>${any ? '내가 보고 온 것' : '아직 적은 것이 없습니다'}</h2>
-<p class="lead">${any ? `${ps.length > 1 ? '마음이 가는 차례로 옮겨 보세요. 이 차례는 점수가 아니라 내 마음입니다.' : '한 곳을 더 담으면 나란히 놓고 볼 수 있습니다.'}` : '“가서”에서 표시하거나 적으면, 여기에 나란히 놓입니다.'}</p>
+    el.innerHTML = `<div class="sum-head"><h2>${any ? '내가 보고 온 것' : '아직 적은 것이 없습니다'}</h2>
+<p class="lead">${any ? `${ps.length > 1 ? '마음이 가는 차례로 옮겨 보세요. 이 차례는 점수가 아니라 내 마음입니다.' : '한 곳을 더 담으면 나란히 놓고 볼 수 있습니다.'}` : '“가서”에서 표시하거나 적으면, 여기에 나란히 놓입니다.'}</p></div>
 ${any ? `<ol class="board">${ps.map((p, i) => card(p, all.get(p.id), i, ps.length, side)).join('')}</ol>
-${side && cmp ? `<h3>하나씩 나란히</h3><ol class="cmp">${cmp}</ol>` : ''}
+${side && cmp ? `<div class="cmp-wrap" style="--n:${ps.length}"><h3>하나씩 나란히</h3><ul class="cmp-names" aria-hidden="true">${ps.map((p) => `<li>${esc(shortName(p.name))}</li>`).join('')}</ul><ol class="cmp">${cmp}</ol></div>` : ''}
 <div class="none-print"><button type="button" class="btn" data-send>형제에게 보내기</button> <button type="button" class="btn line" data-print-sum>이 장 인쇄</button></div>` : ''}
 <div class="below"><p><strong>AI가 한 말은 여기로 내렸습니다</strong></p>${ps.map((p) => `<p>${esc(p.name)}: ${esc(named(p))}</p>`).join('')}<p>이름이 많이 나온 것은 좋은 병원이라는 뜻이 아닙니다. 출처: GenRank.com${[...new Map(ps.filter((p) => p.ask).map((p) => [p.ask, p])).values()].map((p) => `, <a href="${esc(p.ask)}" rel="noopener">“${esc(p.asked)}”에 AI들이 한 답</a>`).join('')}</p></div>`;
     $$('[data-move]', el).forEach((b) => b.addEventListener('click', () => {
@@ -442,7 +457,7 @@ ${side && cmp ? `<h3>하나씩 나란히</h3><ol class="cmp">${cmp}</ol>` : ''}
     rest.sort((a, b) => (rank[a.m] ?? 3) - (rank[b.m] ?? 3));
     return `<li><header><h3>${esc(p.name)}</h3>${n > 1 ? `<div class="move"><button type="button" data-id="${esc(p.id)}" data-move="-1" aria-label="${esc(p.name)} 위로"${i ? '' : ' disabled'}>↑</button><button type="button" data-id="${esc(p.id)}" data-move="1" aria-label="${esc(p.name)} 아래로"${i < n - 1 ? '' : ' disabled'}>↓</button></div>` : ''}</header>
 ${scene ? `<p class="mine">${esc(scene)}</p>` : ''}
-${side ? (items.length ? '' : '<p class="hint">아직 적은 것이 없습니다.</p>') : rest.length ? `<ul class="tally">${rest.map((x) => `<li>${x.m ? SVG[x.m] : '<span></span>'}<div><p>${esc(x.s)}</p>${x.t ? `<p class="hand">${esc(x.t)}</p>` : ''}</div></li>`).join('')}</ul>` : '<p class="hint">아직 적은 것이 없습니다.</p>'}</li>`;
+${side ? (items.length ? `<ul class="quick">${rest.filter((x) => x.m).map((x) => `<li>${SVG[x.m]}${esc(x.s)}</li>`).join('')}</ul>` : '<p class="hint">아직 적은 것이 없습니다.</p>') : rest.length ? `<ul class="tally">${rest.map((x) => `<li>${x.m ? SVG[x.m] : '<span></span>'}<div><p>${esc(x.s)}</p>${x.t ? `<p class="hand">${esc(x.t)}</p>` : ''}</div></li>`).join('')}</ul>` : '<p class="hint">아직 적은 것이 없습니다.</p>'}</li>`;
   }
 
   const WORD = { good: '○', hmm: '△', bad: '×' };

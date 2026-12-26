@@ -1,4 +1,7 @@
+import fs from 'node:fs';
 import { escapeHtml as e } from '../lib/text.mjs';
+
+const SIZE = JSON.parse(fs.readFileSync(new URL('../art/size.json', import.meta.url), 'utf8'));
 
 /** 짓기(src/build.mjs)가 이 자리에 그 화면에서 쓰는 꾸밈을 넣는다 */
 export const STYLE = '/*STYLE*/';
@@ -18,6 +21,15 @@ export const out = (href, html, cls = '') =>
 /** 자료를 보이는 자리마다 붙는 한 줄: 출처, 원래 화면, 측정 주 */
 export const credit = (href, what, week) =>
   `<p class="credit">출처: GenRank.com, ${out(href, e(what))} <span class="wk">${e(week)}</span></p>`;
+
+/** 오려 낸 물건 그림 한 점. 뜻은 옆의 글에 다 있으므로 읽어 주는 말은 비워 둔다(art/README.md) */
+export const thing = (base, name, now = true) => {
+  const [w, h] = SIZE[name];
+  return `<picture class="thing"><source type="image/avif" srcset="${base}/art/${name}.avif"><img src="${base}/art/${name}.webp" width="${w}" height="${h}" alt="" decoding="async"${now ? '' : ' loading="lazy"'}></picture>`;
+};
+export const artSize = (name) => SIZE[name];
+/** 색연필 결. 표시를 종이에 그은 것처럼 거칠게 한다 */
+const WAX = '<svg class="defs" aria-hidden="true"><filter id="wax" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence baseFrequency=".75" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".55 .8" numOctaves="2" seed="8"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -7 5"/><feComposite in="d" operator="in"/></filter></svg>';
 
 /** 색연필 자국. 이 서비스에서 붉은색은 사람이 표시한 자리에만 쓴다. */
 export const MARKS = {
@@ -48,7 +60,7 @@ export function page({ base, site, path, title, desc, og, body, cls = '', script
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="${cls.includes('home') ? '#16282B' : '#F3F5EC'}">
+<meta name="theme-color" content="${cls.includes('home') ? '#23292A' : '#F3ECDC'}">
 <link rel="icon" href="${base}/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${base}/icon-180.png">
 <link rel="manifest" href="${base}/site.webmanifest">
@@ -58,6 +70,7 @@ export function page({ base, site, path, title, desc, og, body, cls = '', script
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body class="${cls}" data-base="${base}">
+${/class="(marks|become)/.test(body) || cls.includes('nb') ? WAX : ''}
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 ${noNav ? '' : `<header class="top"><a class="brand" href="${base}/"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M21 5.5C11 5 5 12 5.4 21 5.8 30 13 35 21 34.6 30 34 35.300 27.500 34.700 19 34 10.500 27 5 17.500 6.800"/></svg>${SITE}</a>
 <nav aria-label="주 메뉴"><a href="${base}/notebook/" data-notebook-link>내 수첩</a><a href="${base}/found/">세어 보니</a></nav></header>`}

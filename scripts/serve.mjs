@@ -7,7 +7,7 @@ import { ROOT } from '../src/lib/store.mjs';
 const dir = path.resolve(process.env.OUT_DIR || path.join(ROOT, 'dist'));
 const base = new URL(process.env.SITE_URL || 'http://localhost:4173/go-and-see').pathname.replace(/\/$/, '');
 const port = Number(process.env.PORT || 4173);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.avif': 'image/avif', '.webp': 'image/webp', '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
 http.createServer((req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (p === '/' || p === base) { res.writeHead(302, { location: `${base}/` }); return res.end(); }

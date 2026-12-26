@@ -38,7 +38,7 @@ for (const f of files.filter((x) => x.endsWith('.html'))) {
   const idset = [...h.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
   if (new Set(idset).size !== idset.length) bad.push(`${f}: id가 겹침`);
   ids.set(f, new Set(idset));
-  for (const m of h.matchAll(/(?:href|src)="([^"]+)"/g)) {
+  for (const m of h.matchAll(/(?:href|src|srcset)="([^"]+)"/g)) {
     const u = un(m[1]);
     if (/^https?:/.test(u)) { if (!u.startsWith(SITE)) { outs.add(u); if (/[<>"\s]/.test(u)) bad.push(`${f}: 이상한 주소 ${u}`); } continue; }
     if (/^(tel:|#)/.test(u)) continue;
@@ -53,7 +53,7 @@ for (const u of map) if (!canon.has(u)) bad.push(`sitemap에만 있음: ${u}`);
 for (const u of canon) if (!map.includes(u) && !/(404|offline)\.html$/.test(u)) bad.push(`sitemap에 없음: ${u}`);
 if (/Disallow: \/\S*/.test(fs.readFileSync(path.join(dir, 'robots.txt'), 'utf8'))) bad.push('robots가 막음');
 const key = process.env.GENRANK_API_KEY;
-for (const f of files.filter((x) => !/\.(png|woff2)$/.test(x))) {
+for (const f of files.filter((x) => !/\.(png|avif|webp|woff2)$/.test(x))) {
   const s = fs.readFileSync(path.join(dir, f), 'utf8');
   if (/grk_[A-Za-z0-9]/.test(s) || (key && s.includes(key))) bad.push(`${f}: API 열쇠가 들어 있음`);
 }

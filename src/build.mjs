@@ -118,10 +118,11 @@ for (const [pkg, weights] of [['ibm-plex-sans-kr', [400, 600]], ['nanum-pen-scri
 write('fonts.css', `${fontCss.join('\n')}\n`);
 write('app.js', `${client('states.js')}\n${client('app.js')}`);
 write('find.js', client('find.js'));
-const version = crypto.createHash('sha256').update(client('style.css') + client('app.js') + client('states.js') + client('sw.js') + client('find.js') + nation.now).digest('hex').slice(0, 10);
+const version = crypto.createHash('sha256').update(client('style.css') + client('app.js') + client('states.js') + client('sw.js') + client('find.js') + nation.now + fs.readdirSync(path.join(ROOT, 'src/art')).map((f) => `${f}${fs.statSync(path.join(ROOT, 'src/art', f)).size}`).join()).digest('hex').slice(0, 10);
 write('sw.js', client('sw.js').replace('__VERSION__', version).replace('__BASE__', base));
 write('icon.svg', client('icon.svg'));
-write('site.webmanifest', JSON.stringify({ name: '가서 보세요', short_name: '가서 보세요', lang: 'ko', start_url: `${base}/notebook/`, scope: `${base}/`, display: 'standalone', background_color: '#F3F5EC', theme_color: '#F3F5EC', icons: [{ src: `${base}/icon.svg`, sizes: 'any', type: 'image/svg+xml' }, { src: `${base}/icon-512.png`, sizes: '512x512', type: 'image/png' }] }));
+fs.cpSync(path.join(ROOT, 'src/art'), path.join(OUT, 'art'), { recursive: true, filter: (f) => !/\.(json|jpg)$/.test(f) });
+write('site.webmanifest', JSON.stringify({ name: '가서 보세요', short_name: '가서 보세요', lang: 'ko', start_url: `${base}/notebook/`, scope: `${base}/`, display: 'standalone', background_color: '#F3ECDC', theme_color: '#F3ECDC', icons: [{ src: `${base}/icon.svg`, sizes: 'any', type: 'image/svg+xml' }, { src: `${base}/icon-512.png`, sizes: '512x512', type: 'image/png' }] }));
 write('.nojekyll', '');
 const abs = (p) => SITE_URL + p.split('/').map(encodeURIComponent).join('/');
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((x) => `<url><loc>${abs(x.p)}</loc>${x.week ? `<lastmod>${x.week}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`);

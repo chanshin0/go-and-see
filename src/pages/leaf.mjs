@@ -4,7 +4,9 @@ import { TONIGHT, NIGHT_NOTE, MORNING, LOOK, AFTER, CLAIM_LABEL } from '../lib/q
 import { REFS } from '../lib/official.mjs';
 import { weekWord, howMany, iGa } from '../lib/words.mjs';
 import { latest } from '../lib/facts.mjs';
-import { page, link, credit, out, MARKS, SITE } from './layout.mjs';
+import { page, link, credit, out, thing, MARKS, SITE } from './layout.mjs';
+
+const CALL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.500h4l1.800 4.800-2.400 1.700c1.200 2.500 3 4.300 5.600 5.600l1.700-2.400 4.800 1.800v4c0 1-.7 1.600-1.700 1.500C10.600 19.800 4.200 13.400 3.500 5.200 3.400 4.200 4 3.500 5 3.500z"/></svg>';
 
 const MARK_WORD = { good: '괜찮다', hmm: '모르겠다', bad: '걸린다' };
 
@@ -58,7 +60,6 @@ export function leafHtml({ base, region, place, path, paths }) {
 
   return `<article class="leaf" data-leaf data-id="${e(place.id)}" data-region="${e(region.slug)}" data-region-name="${e(region.short)}" data-name="${e(place.name)}" data-path="${e(path)}" data-week="${latest(region)}" data-map="${mapQ}" data-ask="${e(link.question(region))}" data-asked="${e(region.question.text)}">
 <header class="leaf-head">
-<p class="where"><a href="${base}/r/${region.slug}/">${e(region.short)}</a></p>
 <h1>${nameHtml(place.name)}</h1>
 <p class="visit-when" data-when></p>
 ${place.twins?.length ? `<details class="twin"><summary>이름이 비슷한 곳이 따로 있습니다</summary><p>${place.twins.map((id) => region.places.find((x) => x.id === id)).filter(Boolean).map((x) => (paths?.has(x.id) ? `<a href="${base}/r/${region.slug}/${encodeURIComponent(paths.get(x.id))}/">${nameHtml(x.name)}</a>` : e(x.name))).join(', ')}. 같은 곳일 수 있지만 GenRank.com이 다른 곳으로 적어 두어 합치지 않았습니다.</p></details>` : ''}
@@ -76,7 +77,7 @@ ${out(`https://map.kakao.com/link/search/${mapQ}`, '카카오맵', 'btn line')}
 
 <section class="part" data-part="tonight" aria-labelledby="t-${place.id}">
 <h2 id="t-${place.id}">오늘 밤 전화는 이것만</h2>
-${L.tel ? `<p class="phones"><a class="tel" href="tel:${e(L.tel)}">${e(L.tel)}</a> <span>서로 다른 AI 둘 이상이 똑같이 적은 번호입니다. 병원에서 확인한 번호는 아니니, 걸고 나서 병원 이름부터 확인하세요.</span></p>`
+${L.tel ? `<p class="phones"><a class="tel" href="tel:${e(L.tel)}">${CALL}${e(L.tel)}</a> <span>AI 둘 이상이 똑같이 적은 번호입니다. 병원에서 확인한 번호는 아니니, 걸면 병원 이름부터 확인하세요.</span></p>`
     : `<p class="phones"><a class="btn line" href="${e(L.hira || REFS.find.u)}" rel="noopener">심평원에서 전화번호 찾기</a> <button type="button" class="copy" data-copy="${e(plainName)}" hidden>이름 복사</button><span>${L.phoneSplit ? 'AI마다 전화번호를 다르게 적어' : '맞는 번호라고 볼 만한 것이 없어'} 싣지 않았습니다.</span><span class="write-tel">전화번호 <i></i></span></p>`}
 <ol class="items">
 ${TONIGHT.map((t) => item({ ...t, id: `t-${t.id}`, q: e(t.q), noMarks: true, ph: '들은 대로 적기' })).join('\n')}
@@ -143,7 +144,8 @@ export function placePage(ctx) {
     ...ctx, title: `${n}(${region.short}) 가 보기 전 수첩`,
     desc: `${region.short}의 ${n}에 가기 전에 전화로 물을 것 ${TONIGHT.length + MORNING.length}가지와 가서 볼 것 ${LOOK.length + L.items.length}가지.${what.length ? ` AI가 적은 ${what.join(', ')} 이야기도 맞는지 확인하도록 적었습니다.` : ''} ${weekWord(latest(region), true)} GenRank.com 자료.`.slice(0, 155),
     og: `og/p/${place.id}.png`, cls: 'paper', scripts: ['app.js'],
-    body: `${leafHtml(ctx)}
+    body: `<div class="shelf">${thing(ctx.base, 'visit')}<p class="crumb"><a href="${ctx.base}/r/${region.slug}/">${e(region.short)}의 다른 곳</a></p></div>
+${leafHtml(ctx)}
 <p class="next"><a href="${ctx.base}/r/${region.slug}/">${e(region.short)}의 다른 곳 보기</a></p>`,
     jsonld: { '@context': 'https://schema.org', '@type': 'WebPage', name: `${n} 가 보기 전 수첩`, isPartOf: { '@type': 'WebSite', name: SITE }, inLanguage: 'ko', isBasedOn: link.question(region) },
   });

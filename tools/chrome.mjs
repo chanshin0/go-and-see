@@ -10,7 +10,7 @@ import { ROOT } from '../src/lib/store.mjs';
 export const BASE = '/go-and-see';
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const CHROME = process.env.CHROME || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => fs.existsSync(p));
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.avif': 'image/avif', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 
 /** dist/를 보여 주는 서버. net.on을 끄면 대답하지 않고, net.delay만큼 늦게 대답한다. */
 export async function site({ pages = {}, tmp } = {}) {

@@ -4,7 +4,7 @@ import { regionLead, regionFacts, regionGo } from '../lib/region-facts.mjs';
 import { aiName } from '../lib/leaf.mjs';
 import { SOURCE_KINDS } from '../lib/sources.mjs';
 import { weekWord, howMany, comma, eulReul } from '../lib/words.mjs';
-import { page, link, credit, out } from './layout.mjs';
+import { page, link, credit, out, thing } from './layout.mjs';
 import { quoteHtml, nameHtml } from './leaf.mjs';
 
 const row = (base, r, p, paths) => {
@@ -36,9 +36,9 @@ export function regionPage(ctx) {
   const nowAns = r.answers.filter((a) => a.w === latest(r));
 
   const body = `<div class="wrap">
-<p class="crumb"><a href="${base}/">지역 다시 고르기</a></p>
+<div class="head">${thing(base, 'pick')}<p class="crumb"><a href="${base}/">지역 다시 고르기</a></p>
 <h1>${e(r.short)}에서 가 볼 곳을<br>세 곳까지 고르세요</h1>
-<p class="hint">가나다순입니다. 순위가 아니고, AI가 이름을 댔다고 좋은 병원이라는 뜻도 아닙니다.</p>
+<p class="hint">가나다순이고 순위가 아닙니다. AI가 이름을 댔다고 좋은 병원이라는 뜻도 아닙니다.</p></div>
 ${late ? `<p class="flag">지난 주 자료입니다. ${weekWord(meta.week)}의 답을 아직 받지 못해, ${weekWord(latest(r))}까지의 답으로 보여 드립니다.</p>` : ''}
 <p class="flag" data-stale="${latest(r) || ''}" hidden></p>
 

@@ -3,7 +3,7 @@ import { comma, weekWord, howMany } from '../lib/words.mjs';
 import { REFS, CHECKED } from '../lib/official.mjs';
 import { SOURCE_KINDS } from '../lib/sources.mjs';
 import { aiName } from '../lib/leaf.mjs';
-import { page, link, credit, out, ISSUES } from './layout.mjs';
+import { page, link, credit, out, thing, ISSUES } from './layout.mjs';
 import { quoteHtml, blankLeaf } from './leaf.mjs';
 
 export function notebookPage(ctx) {
@@ -12,7 +12,7 @@ export function notebookPage(ctx) {
     ...ctx, path: '/notebook/', cls: 'paper nb', og: 'og/notebook.png', scripts: ['app.js'],
     title: '내 수첩', desc: '가 볼 요양병원 세 곳까지, 전화로 물을 것과 가서 볼 것, 다녀와서 적은 것을 한자리에 모읍니다. 적은 것은 이 기기에만 남습니다.',
     body: `<div data-notebook>
-<section class="cover" data-empty><h1>아직 고른 곳이 없습니다</h1>
+<section class="cover" data-empty>${thing(base, 'empty')}<h1>아직 고른 곳이 없습니다</h1>
 <p class="lead">지역을 고르고 가 볼 곳을 세 곳까지 담으면 여기에 수첩이 생깁니다. 급하시면 아래 빈 수첩을 그대로 인쇄해 들고 가셔도 됩니다.</p>
 <p><a class="btn" href="${base}/">지역 고르러 가기</a></p>
 <noscript><p>이 화면은 고른 곳을 기억하려고 자바스크립트를 씁니다. 꺼져 있으면 병원마다의 수첩과 빈 수첩은 그대로 읽고 인쇄하실 수 있습니다.</p></noscript></section>
@@ -71,7 +71,7 @@ export function foundPage(ctx) {
     ...ctx, path: '/found/', cls: 'plain', og: 'og/found.png',
     title: `요양병원을 묻는 AI의 답 ${comma(N.all.length)}개를 세어 보니`,
     desc: `${comma(regions.length)}개 지역, 네 주 동안의 답을 모두 세었습니다. ${unsaidTitle(N).replace(/^AI의 답 [^ ]+ 가운데 /, '')}. ${comma(N.go.length)}개는 직접 가 보라고 했고, ${comma(praised.length)}곳은 직접 본 것이 아닌데 쾌적하거나 친절하다고 적었습니다. 출처 GenRank.com.`,
-    body: `<div class="wrap read"><h1>요양병원을 묻는<br>AI의 답 ${comma(N.all.length)}개를<br>세어 보니</h1>
+    body: `<div class="wrap read"><div class="head">${thing(base, 'stack')}<h1>요양병원을 묻는<br>AI의 답 ${comma(N.all.length)}개를<br>세어 보니</h1></div>
 <p class="lead big">${comma(regions.length)}개 지역에서 요양병원을 추천해 달라고 물은 답을 네 주 동안 모두 모아 세었습니다.</p>${cr}${askedList(regions)}
 ${secs.map((s) => `<section id="${s.id}"><h2>${e(s.h)}</h2>${s.b}${cr}</section>`).join('\n')}
 <p class="next"><a href="${base}/how/">어떻게 세었는지, 무엇이 틀릴 수 있는지 보기</a></p></div>`,
@@ -85,7 +85,7 @@ export function howPage(ctx) {
   return page({
     ...ctx, path: '/how/', cls: 'plain', og: 'og/how.png',
     title: '어떻게 세었나', desc: 'GenRank.com이 매주 모으는 AI의 답 원문에서 이름, 말, 출처를 어떻게 세고 무엇을 뺐는지, 그리고 이 자료로 알 수 없는 것을 적었습니다.',
-    body: `<div class="wrap read"><h1>어떻게 세었나</h1>
+    body: `<div class="wrap read"><div class="head">${thing(base, 'stack')}<h1>어떻게 세었나</h1></div>
 <p class="toc">${HOW.map(([id, w]) => `<a href="#${id}">${w}</a>`).join(' ')}</p>
 <h2 id="data">자료</h2><p>GenRank.com은 매주 일요일, 여러 AI에 같은 질문을 하고 답 원문과 출처를 모읍니다. 저희는 그 가운데 “○○ 요양병원 추천해 줘”라는 질문 ${comma(regions.length)}개 지역의 답을 API로 읽었습니다. 지금 화면은 ${weekWord(N.weeks[0], true)}부터 ${weekWord(N.now)}까지 받은 답 ${comma(N.all.length)}개로 만들었습니다. 새 주의 측정이 끝나면 다시 읽어 갱신합니다.</p>
 ${credit(link.category, '요양원 및 요양병원', `${weekWord(N.weeks[0], true)}부터 ${weekWord(N.now)}까지`)}${askedList(regions)}
@@ -134,7 +134,7 @@ export function differencePage(ctx) {
   return page({
     ...ctx, path: '/difference/', cls: 'plain', og: 'og/difference.png',
     title: '요양병원과 요양원은 어떻게 다른가', desc: '요양병원은 의료기관이고 요양원은 노인복지시설입니다. 들어가는 조건, 드는 보험, 의료인이 늘 있는지를 공식 안내에서 옮겼습니다.',
-    body: `<div class="wrap read"><h1>요양병원과 요양원은<br>어떻게 다른가</h1>
+    body: `<div class="wrap read"><div class="head">${thing(base, 'pair')}<h1>요양병원과 요양원은<br>어떻게 다른가</h1></div>
 <p class="lead big">이 사이트의 자료는 AI에게 <strong>요양병원</strong>을 물은 답입니다. 그런데 답에는 요양원도 자주 섞여 나옵니다.</p>
 <table class="vs"><caption>${out(REFS.differ.u, e(REFS.differ.t))}에서 옮김</caption><thead><tr><td></td><th scope="col">요양병원</th><th scope="col">요양원</th></tr></thead><tbody>
 <tr><th scope="row">무엇인가</th><td>치료를 위한 의료기관</td><td>돌봄과 일상생활을 돕는 시설</td></tr>
@@ -152,11 +152,11 @@ export function aboutPage(ctx) {
   return page({
     ...ctx, path: '/about/', cls: 'plain', og: 'og/about.png',
     title: '만든 사람', desc: '깊은 산속 명상치유센터에서 AI 일을 하는 사람이 만들었습니다. 찾아보는 일은 AI가 하고, 사람은 가서 서로를 보기를 바랍니다.',
-    body: `<div class="wrap read"><h1>만든 사람</h1>
+    body: `<div class="wrap read"><div class="head">${thing(ctx.base, 'tea')}<h1>만든 사람</h1></div>
 <p class="lead big">저는 깊은 산속에 있는 명상치유센터에서 AI 일을 합니다. 찾아보는 일은 AI가 맡고, 사람은 가서 서로를 볼 수 있어야 한다고 믿습니다.</p>
 <p>그래서 이 수첩은 어디가 좋은지 답하지 않습니다. AI들이 한 말을 모아 물음으로 바꾸고, 보는 일과 정하는 일은 가시는 분께 돌려 드립니다.</p>
 <h2>함께 쓴 것</h2><ul><li>자료: ${out('https://www.genrank.com/ko-kr', 'GenRank.com')}의 API</li>
-<li>만드는 도구: Claude Code. 코드, 화면 글의 초안, 그림, 시험을 만드는 데 썼습니다. 화면이 열릴 때 AI를 부르지는 않습니다.</li>
+<li>만드는 도구: Claude Code. 코드, 화면 글의 초안, 그림을 뽑는 장면 코드, 시험을 만드는 데 썼습니다. 화면이 열릴 때 AI를 부르지는 않습니다.</li>
 <li>글꼴: IBM Plex Sans KR, 나눔손글씨 펜. 둘 다 SIL 오픈 폰트 라이선스입니다.</li></ul>
 <p>협찬이나 광고는 없습니다.</p></div>`,
   });
@@ -165,10 +165,10 @@ export function aboutPage(ctx) {
 /** 전파가 끊긴 채 받아 두지 않은 화면을 열었을 때. src/client/sw.js가 보인다. */
 export function offlinePage(ctx) {
   return page({ ...ctx, path: '/offline.html', cls: 'plain', scripts: ['app.js'], title: '아직 받아 두지 않은 화면입니다', desc: '인터넷이 끊겨 이 화면을 열지 못했습니다. 담아 둔 수첩과 빈 수첩은 전파가 없어도 열립니다.',
-    body: `<div class="wrap read"><h1>아직 받아 두지 않은<br>화면입니다</h1><p class="lead">인터넷이 끊겨 이 화면은 열지 못했습니다. 한 번 열어 본 화면과 담아 둔 수첩은 전파가 없어도 열립니다.</p><p><a class="btn" href="${ctx.base}/notebook/">수첩 열기</a> <a class="btn line" href="">다시 열어 보기</a></p></div>` });
+    body: `<div class="wrap read"><div class="head">${thing(ctx.base, 'offline')}<h1>아직 받아 두지 않은<br>화면입니다</h1></div><p class="lead">인터넷이 끊겨 이 화면은 열지 못했습니다. 한 번 열어 본 화면과 담아 둔 수첩은 전파가 없어도 열립니다.</p><p class="acts"><a class="btn" href="${ctx.base}/notebook/">수첩 열기</a> <a class="btn line" href="">다시 열어 보기</a></p></div>` });
 }
 
 export function notFoundPage(ctx) {
   return page({ ...ctx, path: '/404.html', cls: 'plain', title: '찾는 곳이 없습니다', desc: '주소가 바뀌었거나 지난 네 주 동안 AI의 답에 나오지 않은 곳입니다.',
-    body: `<div class="wrap read"><h1>찾는 곳이 없습니다</h1><p class="lead">주소가 바뀌었거나, 지난 네 주 동안 AI의 답에 나오지 않은 곳입니다. 수첩에 이미 담아 두신 곳이라면 적은 것은 그대로 있습니다.</p><p><a class="btn" href="${ctx.base}/notebook/">내 수첩 열기</a> <a class="btn line" href="${ctx.base}/">지역 고르기</a></p></div>` });
+    body: `<div class="wrap read"><div class="head">${thing(ctx.base, 'off')}<h1>찾는 곳이 없습니다</h1></div><p class="lead">주소가 바뀌었거나, 지난 네 주 동안 AI의 답에 나오지 않은 곳입니다. 수첩에 이미 담아 두신 곳이라면 적은 것은 그대로 있습니다.</p><p class="acts"><a class="btn" href="${ctx.base}/notebook/">내 수첩 열기</a> <a class="btn line" href="${ctx.base}/">지역 고르기</a></p></div>` });
 }
