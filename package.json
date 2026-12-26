@@ -1,0 +1,24 @@
+{
+  "name": "go-and-see",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "가서 보세요 — AI가 말한 요양병원을, 내일 가서 보고 물을 수첩으로 바꾸는 웹 서비스",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node src/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "refresh": "node scripts/refresh.mjs",
+    "test": "node --test test/*.test.mjs",
+    "check": "node scripts/check-site.mjs",
+    "rehearse": "node tools/rehearse.mjs"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-sans-kr": "^6.0.0",
+    "@fontsource/nanum-pen-script": "^6.0.0",
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}

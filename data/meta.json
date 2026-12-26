@@ -1,0 +1,281 @@
+{
+ "week": "2026-12-20",
+ "regions": 52,
+ "unmeasured": [
+  {
+   "slug": "busan-seomyeon",
+   "name": "부산진구",
+   "group": "부산광역시",
+   "aliases": [
+    "서면",
+    "부산진구",
+    "전포",
+    "양정"
+   ]
+  },
+  {
+   "slug": "daegu-suseong",
+   "name": "수성구",
+   "group": "대구광역시",
+   "aliases": [
+    "수성구",
+    "범어",
+    "만촌",
+    "들안길"
+   ]
+  },
+  {
+   "slug": "gg-anyang",
+   "name": "안양시 동안구",
+   "group": "경기도",
+   "aliases": [
+    "평촌",
+    "안양",
+    "범계",
+    "인덕원"
+   ]
+  },
+  {
+   "slug": "gg-gunpo",
+   "name": "군포시",
+   "group": "경기도",
+   "aliases": [
+    "산본",
+    "군포",
+    "금정"
+   ]
+  },
+  {
+   "slug": "gg-namyangju",
+   "name": "남양주시",
+   "group": "경기도",
+   "aliases": [
+    "다산",
+    "남양주",
+    "별내",
+    "진접",
+    "호평"
+   ]
+  },
+  {
+   "slug": "gwangju-sangmu",
+   "name": "서구",
+   "group": "광주광역시",
+   "aliases": [
+    "상무지구",
+    "상무",
+    "광주 서구",
+    "치평동"
+   ]
+  },
+  {
+   "slug": "seoul-dobong",
+   "name": "도봉구",
+   "group": "서울특별시",
+   "aliases": [
+    "도봉",
+    "도봉구",
+    "창동",
+    "쌍문",
+    "방학"
+   ]
+  },
+  {
+   "slug": "seoul-dongdaemun",
+   "name": "동대문구",
+   "group": "서울특별시",
+   "aliases": [
+    "청량리",
+    "동대문구",
+    "회기",
+    "장안",
+    "이문"
+   ]
+  },
+  {
+   "slug": "seoul-dongjak",
+   "name": "동작구",
+   "group": "서울특별시",
+   "aliases": [
+    "사당",
+    "동작구",
+    "노량진",
+    "상도",
+    "흑석"
+   ]
+  },
+  {
+   "slug": "seoul-gangbuk",
+   "name": "강북구",
+   "group": "서울특별시",
+   "aliases": [
+    "수유",
+    "강북구",
+    "미아",
+    "번동"
+   ]
+  },
+  {
+   "slug": "seoul-gangseo",
+   "name": "강서구",
+   "group": "서울특별시",
+   "aliases": [
+    "강서",
+    "서울 강서구",
+    "마곡",
+    "화곡",
+    "발산",
+    "등촌"
+   ]
+  },
+  {
+   "slug": "seoul-geumcheon",
+   "name": "금천구",
+   "group": "서울특별시",
+   "aliases": [
+    "가산",
+    "금천구",
+    "가산디지털단지",
+    "독산",
+    "시흥동"
+   ]
+  },
+  {
+   "slug": "seoul-guro",
+   "name": "구로구",
+   "group": "서울특별시",
+   "aliases": [
+    "구로",
+    "구로구",
+    "구로디지털단지",
+    "신도림",
+    "개봉"
+   ]
+  },
+  {
+   "slug": "seoul-gwanak",
+   "name": "관악구",
+   "group": "서울특별시",
+   "aliases": [
+    "신림",
+    "관악구",
+    "서울대입구",
+    "봉천",
+    "낙성대"
+   ]
+  },
+  {
+   "slug": "seoul-gwangjin",
+   "name": "광진구",
+   "group": "서울특별시",
+   "aliases": [
+    "건대",
+    "광진구",
+    "건대입구",
+    "구의",
+    "자양",
+    "군자"
+   ]
+  },
+  {
+   "slug": "seoul-jongno",
+   "name": "종로구",
+   "group": "서울특별시",
+   "aliases": [
+    "종로",
+    "종로구",
+    "광화문",
+    "혜화",
+    "대학로",
+    "인사동"
+   ]
+  },
+  {
+   "slug": "seoul-jung",
+   "name": "중구",
+   "group": "서울특별시",
+   "aliases": [
+    "을지로",
+    "서울 중구",
+    "명동",
+    "충무로",
+    "동대문",
+    "신당"
+   ]
+  },
+  {
+   "slug": "seoul-jungnang",
+   "name": "중랑구",
+   "group": "서울특별시",
+   "aliases": [
+    "중랑",
+    "중랑구",
+    "면목",
+    "상봉",
+    "망우",
+    "묵동"
+   ]
+  },
+  {
+   "slug": "seoul-seodaemun",
+   "name": "서대문구",
+   "group": "서울특별시",
+   "aliases": [
+    "신촌",
+    "서대문구",
+    "이대",
+    "홍제",
+    "연희"
+   ]
+  },
+  {
+   "slug": "seoul-seongbuk",
+   "name": "성북구",
+   "group": "서울특별시",
+   "aliases": [
+    "성북",
+    "성북구",
+    "길음",
+    "돈암",
+    "정릉",
+    "안암"
+   ]
+  },
+  {
+   "slug": "seoul-seongdong",
+   "name": "성동구",
+   "group": "서울특별시",
+   "aliases": [
+    "성수",
+    "성동구",
+    "성수동",
+    "왕십리",
+    "옥수",
+    "금호"
+   ]
+  },
+  {
+   "slug": "seoul-yangcheon",
+   "name": "양천구",
+   "group": "서울특별시",
+   "aliases": [
+    "목동",
+    "양천구",
+    "신정",
+    "신월"
+   ]
+  },
+  {
+   "slug": "seoul-yongsan",
+   "name": "용산구",
+   "group": "서울특별시",
+   "aliases": [
+    "용산",
+    "용산구",
+    "이태원",
+    "한남",
+    "서울역"
+   ]
+  }
+ ]
+}
