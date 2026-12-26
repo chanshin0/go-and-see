@@ -10,20 +10,22 @@
 
 | 자리 | 무엇 |
 |---|---|
+| `src/genrank.mjs` | GenRank.com API를 부르는 곳. 다른 파일에서는 부르지 않는다 |
 | `src/lib/` | 세기, 말 뽑기, 출처 나누기, 물음과 공식 자료. 화면을 모른다 |
 | `src/pages/`, `src/client/` | 화면 HTML, 스타일, 브라우저에서 도는 코드 |
 | `src/build.mjs`, `src/og.mjs` | 정적 사이트와 공유 그림 짓기 |
 | `scripts/` | 갱신(`refresh`), 원문에서 다시 줄이기(`derive-cache`), 검사(`check-site`), 미리 보기(`serve`) |
-| `data/` | 줄인 자료. 손으로 고치지 않는다 |
+| `weeks/` | 줄인 자료. 손으로 고치지 않는다 |
 | `test/` | `npm test` |
-| `tools/` | 매주 갱신 미리 돌려 보기(`rehearse`), 시연 영상 만들기(`demo`) |
+| `tools/` | 매주 갱신 미리 돌려 보기(`rehearse`), 폰 폭에서 재기와 화면 그림(`phone`), 시연 영상 만들기(`demo`) |
+| `docs/` | 재서 적은 것(`phone.md`)과 화면 그림. `npm run phone`이 쓴다 |
 
 ## 지킬 것
 
 - 저장소는 공개된다. 만든 사람에 관해서는 소개 화면에 있는 것 말고 적지 않는다.
 - API 열쇠는 환경 변수 `GENRANK_API_KEY`로만 받는다. 화면, 기록, 커밋에 두지 않는다. 응답 원문(`.cache/raw`)은 커밋하지 않는다.
 - 어느 병원이 좋다고 말하지 않는다. AI가 이름을 댄 횟수를 품질처럼 보이지 않는다. 목록은 가나다순이다. 나쁜 평, 순위와 지수, 평가 등급의 숫자, 치켜세우는 말은 옮기지 않는다. 전화번호는 README의 "세는 방법"에 맞을 때만 싣는다.
-- 화면의 모든 수는 `data/`에서 시험된 코드로 센다. 글에 수를 손으로 적지 않는다.
+- 화면의 모든 수는 `weeks/`에서 시험된 코드로 센다. 글에 수를 손으로 적지 않는다.
 - AI의 말은 원문의 글자 그대로만 옮긴다. `src/lib/official.mjs`의 공식 안내는 원문을 열어 확인한 것만 넣고 확인한 날을 고친다.
 - 이름은 화면에 보이는 말로 부른다: 수첩, 장(병원 하나의 수첩), 물을 것, 볼 것, 표시(동그라미·세모·가위표), 견주기.
-- 고친 뒤 `npm test`, `npm run build`, `npm run check`를 돌린다. 갱신이나 워크플로를 고쳤으면 `npm run rehearse`도 돌린다.
+- 고친 뒤 `npm test`, `npm run build`, `npm run check`를 돌린다. 갱신이나 워크플로를 고쳤으면 `npm run rehearse`도, 화면을 고쳤으면 `npm run phone`도 돌린다.

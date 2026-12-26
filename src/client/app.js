@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const BASE = document.body.dataset.base || '';
+  const { SAY, watch } = globalThis.STATES;
   const KEY = 'go-and-see:v1';
   const MAX = 3;
   const $ = (s, el = document) => el.querySelector(s);
@@ -8,13 +9,13 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
   // ── 기억: 이 기기 안에만 둔다 ─────────────────────────────
-  const empty = () => ({ picks: [], marks: {}, text: {}, num: {}, bell: {}, order: [], html: {} });
+  const empty = () => ({ picks: [], marks: {}, text: {}, num: {}, bell: {}, order: [], html: {}, seen: {} });
   let store = empty();
   let canSave = true;
   try { store = { ...empty(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* 깨졌으면 새로 시작 */ }
   const save = () => {
     try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {
-      if (canSave) toast('이 브라우저가 저장을 막고 있어, 창을 닫으면 적은 것이 사라집니다. 인쇄해 두세요.');
+      if (canSave) toast(SAY.noSave());
       canSave = false;
     }
   };
@@ -29,6 +30,29 @@
     toastTimer = setTimeout(() => t.remove(), 2800);
   }
 
+  // 느리거나 끊겼을 때 화면 아래에 머무는 한 줄. 할 일이 끝나면 거둔다
+  function notice(text) {
+    $('.notice')?.remove();
+    if (!text) return;
+    const d = document.createElement('div'); d.className = 'notice'; d.setAttribute('role', 'status');
+    d.innerHTML = `<p>${esc(text)}</p>${$('[data-notebook]') ? '' : `<a class="btn" href="${BASE}/notebook/${store.picks.length ? '' : '#blank'}">${store.picks.length ? '수첩 열기' : '빈 수첩 열기'}</a>`}`;
+    document.body.append(d);
+  }
+  const lost = () => notice(SAY.offline(store.picks.length));
+  function network() {
+    window.addEventListener('offline', lost);
+    window.addEventListener('online', () => { notice(''); toast(SAY.back()); });
+    if (navigator.onLine === false) lost();
+    // 화면을 옮기는데 3초가 넘으면 알린다. 새 화면이 열리면 이 화면과 함께 사라진다
+    document.addEventListener('click', (ev) => {
+      const a = ev.target.closest?.('a[href]');
+      if (!a || ev.defaultPrevented || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || a.target || a.origin !== location.origin || a.pathname === location.pathname) return;
+      moving();
+    });
+  }
+  let stopMoving = () => {};
+  function moving() { stopMoving(); stopMoving = watch(null, () => (navigator.onLine === false ? lost() : notice(SAY.slow(store.picks.length)))); }
+
   const tomorrow = () => { const d = new Date(Date.now() + 864e5); return local(d); };
   const local = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const dayWord = (s) => { const d = new Date(`${s}T00:00`); return Number.isNaN(+d) ? '' : `${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`; };
@@ -36,7 +60,7 @@
 
   function leafInfo(a) {
     const d = a.dataset;
-    return { id: d.id, name: d.name, region: d.region, regionName: d.regionName, path: d.path, map: d.map, week: d.week };
+    return { id: d.id, name: d.name, region: d.region, ask: d.ask, asked: d.asked, regionName: d.regionName, path: d.path, map: d.map, week: d.week };
   }
   function add(leaf) {
     if (picked(leaf.dataset.id)) return true;
@@ -63,7 +87,7 @@
     return c.outerHTML;
   }
   async function fetchLeaf(path) {
-    const res = await fetch(BASE + encodeURI(decodeURI(path)));
+    const res = await fetch(BASE + encodeURI(decodeURI(path)), { signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error(String(res.status));
     return $('[data-leaf]', new DOMParser().parseFromString(await res.text(), 'text/html'));
   }
@@ -169,24 +193,56 @@
       const show = new Set(f.hits);
       links.forEach((a, i) => { a.hidden = !show.has(i); });
       $$('[data-group]').forEach((g) => { g.hidden = !$$('a', g).some((a) => !a.hidden); });
-      none.hidden = !q || (f.hits.length > 0 && !f.why);
-      const blank = `병원 이름을 이미 아신다면 <a href="${BASE}/notebook/#blank">빈 수첩</a>도 있습니다.`;
-      const names = hits.map((a) => esc(a.textContent)).join(', ');
-      if (none.hidden) none.textContent = '';
-      else if (f.why === 'up') none.innerHTML = `“${esc(f.of)}”만 따로 물은 답은 없습니다. 대신 ${names} 답을 보실 수 있습니다. ${blank}`;
-      else if (f.why === 'near') none.innerHTML = `“${esc(f.of)}”의 답은 아직 없습니다. 같은 ${esc(f.group)}에서 고르실 수 있는 곳입니다. ${blank}`;
-      else none.innerHTML = `“${esc(q)}”에 맞는 지역을 찾지 못했습니다. 시나 구 이름만 적어 보세요. ${blank}`;
+      const say = SAY.find(f, q, hits.map((a) => a.textContent).join(', '));
+      none.hidden = !say;
+      none.innerHTML = say && `${esc(say)} 병원 이름을 이미 아신다면 <a href="${BASE}/notebook/#blank">빈 수첩</a>도 있습니다.`;
     };
     $('#q').addEventListener('input', run);
-    $('#q').addEventListener('keydown', (ev) => {
-      if (ev.key !== 'Enter') return;
-      if (hits.length === 1) location.href = hits[0].href;
+    box.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const q = $('#q').value.trim();
+      const exact = hits.filter((a) => a.dataset.find.split('|').includes(q));
+      const go = hits.length === 1 ? hits[0] : exact.length === 1 ? exact[0] : null;
+      if (go) { moving(); location.href = go.href; return; }
+      if (hits.length > 1 && none.hidden) { none.hidden = false; none.textContent = SAY.many(hits.length); }
+      if (hits.length) hits[0].focus(); else $('#q').focus();
     });
     run();
   }
   function resume() {
-    const p = $('[data-resume]');
-    if (p && store.picks.length) { p.hidden = false; p.innerHTML = `<a href="${BASE}/notebook/">쓰던 수첩 이어 쓰기: ${store.picks.map((x) => esc(x.name)).join(', ')}</a>`; }
+    const p = $('[data-resume]'); if (!p) return;
+    const wrote = store.picks.some((x) => Object.keys(store.marks[x.id] || {}).length || Object.keys(store.text[x.id] || {}).length);
+    const r = SAY.resume(store.picks, local(new Date()), wrote);
+    if (r) {
+      p.hidden = false;
+      p.innerHTML = `<span>${esc(r.say)}</span> <a class="btn" href="${BASE}/notebook/">${esc(r.go)}</a>`;
+      $('a', p).addEventListener('click', () => sessionStorage.setItem('part', r.part));
+    }
+    const n = $('[data-news]');
+    const news = Object.entries(store.seen).map(([slug, seen]) => {
+      const a = $(`[data-slug="${CSS.escape(slug)}"]`);
+      return a && { a, say: SAY.news(seen, { week: a.dataset.week, name: a.textContent, names: Number(a.dataset.new) }) };
+    }).filter((x) => x?.say).slice(0, 2);
+    if (n && news.length) { n.hidden = false; n.innerHTML = news.map((x) => `<a href="${x.a.getAttribute('href')}">${esc(x.say)}</a>`).join(''); }
+  }
+
+  // 한 번 해 보기: 표시하면 붉은 글씨가 써지고, AI의 말 위로 올라간다
+  function tryit() {
+    const box = $('[data-try]'); if (!box) return;
+    const list = $('.try-list', box); const [ai, mine] = [$('.try-ai', box), $('.try-mine', box)];
+    const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    $$('[data-mark]', box).forEach((b) => { b.disabled = false; b.addEventListener('click', () => {
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      const from = [ai, mine].map((x) => x.getBoundingClientRect().top);
+      $$('[data-mark]', box).forEach((x) => x.setAttribute('aria-pressed', String(on && x === b)));
+      const hand = $('.try-hand', mine); hand.textContent = on ? b.dataset.hand : '';
+      mine.classList.toggle('on', on);
+      list.prepend(on ? mine : ai);
+      $('.try-end', box).hidden = !on;
+      if (calm) return;
+      [ai, mine].forEach((x, i) => { const d = from[i] - x.getBoundingClientRect().top; if (d) x.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.3,.7,.2,1)' }); });
+      if (on) hand.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 650, easing: 'ease-out' });
+    }); });
   }
   const countNav = () => $$('[data-notebook-link]').forEach((a) => { a.textContent = store.picks.length ? `내 수첩 ${store.picks.length}` : '내 수첩'; });
 
@@ -194,6 +250,7 @@
   function choose() {
     const form = $('[data-choose]'); if (!form) return;
     const boxes = $$('[data-pick]', form); const bar = $('[data-bar]', form);
+    if (form.dataset.week) { store.seen[form.dataset.choose] = { w: form.dataset.week }; save(); }
     const want = new Set(store.picks.map((p) => p.id));
     const paint = () => {
       boxes.forEach((b) => { b.checked = want.has(b.dataset.pick); b.disabled = !b.checked && want.size >= MAX; });
@@ -207,12 +264,15 @@
       const btn = $('button', bar); btn.disabled = true; btn.textContent = '적는 중';
       store.picks.filter((p) => !want.has(p.id)).forEach((p) => remove(p.id));
       let fail = 0;
+      const stop = watch(null, () => notice(SAY.making()), () => notice(''));
       for (const id of want) {
         if (picked(id)) continue;
         const href = boxes.find((b) => b.dataset.pick === id).closest('li').querySelector('a').getAttribute('href');
         try { add(await fetchLeaf(href.slice(BASE.length))); } catch { fail += 1; }
       }
-      if (fail) { btn.disabled = false; btn.textContent = '다시 만들기'; toast(`${fail}곳의 장을 불러오지 못했습니다. 인터넷 연결을 보고 다시 눌러 주세요.`); return; }
+      stop();
+      if (fail) { btn.disabled = false; btn.textContent = '다시 만들기'; toast(SAY.notMade(fail, navigator.onLine !== false)); return; }
+      moving();
       location.href = `${BASE}/notebook/`;
     });
     paint();
@@ -354,7 +414,7 @@
 ${any ? `<ol class="board">${ps.map((p, i) => card(p, all.get(p.id), i, ps.length, side)).join('')}</ol>
 ${side && cmp ? `<h3>하나씩 나란히</h3><ol class="cmp">${cmp}</ol>` : ''}
 <div class="none-print"><button type="button" class="btn" data-send>형제에게 보내기</button> <button type="button" class="btn line" data-print-sum>이 장 인쇄</button></div>` : ''}
-<div class="below"><p><strong>AI가 한 말은 여기로 내렸습니다</strong></p>${ps.map((p) => `<p>${esc(p.name)}: ${esc(named(p))}</p>`).join('')}<p>이름이 많이 나온 것은 좋은 병원이라는 뜻이 아닙니다. 출처: GenRank.com</p></div>`;
+<div class="below"><p><strong>AI가 한 말은 여기로 내렸습니다</strong></p>${ps.map((p) => `<p>${esc(p.name)}: ${esc(named(p))}</p>`).join('')}<p>이름이 많이 나온 것은 좋은 병원이라는 뜻이 아닙니다. 출처: GenRank.com${[...new Map(ps.filter((p) => p.ask).map((p) => [p.ask, p])).values()].map((p) => `, <a href="${esc(p.ask)}" rel="noopener">“${esc(p.asked)}”에 AI들이 한 답</a>`).join('')}</p></div>`;
     $$('[data-move]', el).forEach((b) => b.addEventListener('click', () => {
       const ids = ps.map((p) => p.id); const i = ids.indexOf(b.dataset.id); const j = i + Number(b.dataset.move);
       [ids[i], ids[j]] = [ids[j], ids[i]]; store.order = ids; save(); board(el);
@@ -405,16 +465,11 @@ ${side ? (items.length ? '' : '<p class="hint">아직 적은 것이 없습니다
 
   // 갱신이 두 주 넘게 멈췄으면 그대로 말한다
   function stale() {
-    $$('[data-stale]').forEach((el) => {
-      const w = new Date(`${el.dataset.stale}T00:00`);
-      if (Number.isNaN(+w) || Date.now() - w < 15 * 864e5) return;
-      el.hidden = false;
-      el.textContent = `이 화면의 답은 ${w.getMonth() + 1}월 ${w.getDate()}일 주의 것입니다. 그 뒤의 새 답을 아직 받지 못했습니다. 수첩은 그대로 쓰실 수 있습니다.`;
-    });
+    $$('[data-stale]').forEach((el) => { const t = SAY.stale(el.dataset.stale, Date.now()); el.hidden = !t; el.textContent = t; });
   }
 
   // ── 시작 ───────────────────────────────────────────────
-  countNav(); stale(); search(); resume(); choose(); notebook();
+  countNav(); stale(); network(); search(); resume(); tryit(); choose(); notebook();
   if (!$('[data-notebook]')) $$('[data-leaf]').forEach(wake);
   window.addEventListener('pageshow', (ev) => { if (ev.persisted) location.reload(); });
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

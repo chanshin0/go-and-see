@@ -1,57 +1,20 @@
-// 새 주의 측정이 끝났으면 지역마다 답을 한 번씩 읽어 data/를 갱신한다.
+// 새 주의 측정이 끝났으면 지역마다 답을 한 번씩 읽어 weeks/를 갱신한다. API 주소는 src/genrank.mjs에 있다.
 // 쓰는 요청: /runs 1 + /regions 1 + 지역 수(지금 52). 일요일 한도(하루 100, 분당 10) 안에서 끝난다.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { deriveWeek, mergeWeek, settlePhones } from '../src/lib/derive.mjs';
-import { ROOT, DATA, LEAF, readAll, regionMeta, writeRegion, writeMeta } from '../src/lib/store.mjs';
-
-const API = process.env.GENRANK_API_BASE || 'https://www.genrank.com/api/v2'; // 바꾸는 것은 미리 돌려 볼 때뿐(tools/rehearse.mjs)
-
-export function client({ key, fetchImpl = fetch, wait = (ms) => new Promise((r) => setTimeout(r, ms)), log = console.log }) {
-  let gap = 6600; // 분당 10번으로 시작하고, 응답 머리글이 더 허락하면 줄인다
-  let left = Infinity;
-  const hide = (s) => String(s).split(key).join('[가림]').replace(/grk_[A-Za-z0-9_-]+/g, '[가림]');
-  return {
-    left: () => left,
-    async get(p) {
-      for (let i = 0; i < 4; i += 1) {
-        let res;
-        try {
-          res = await fetchImpl(API + p, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(45000) });
-        } catch (e) {
-          log(hide(`${p}: ${e.name}. 다시 시도합니다.`));
-          await wait(5000 * (i + 1));
-          continue;
-        }
-        const per = Number(res.headers.get('x-ratelimit-limit'));
-        if (per > 0) gap = Math.ceil(60000 / per) + 300;
-        const q = res.headers.get('x-quota-remaining');
-        if (q !== null && q !== undefined && q !== '') left = Number(q);
-        if (res.ok) { await wait(gap); return res.json(); }
-        const body = await res.json().catch(() => ({}));
-        if (body.code === 'QUOTA_EXCEEDED') { left = 0; throw new Error('QUOTA'); }
-        if (res.status === 429 || res.status === 503) {
-          const s = Math.min(Number(res.headers.get('retry-after')) || 20, 90);
-          log(`${p}: ${res.status}. ${s}초 기다립니다.`);
-          await wait(s * 1000);
-          continue;
-        }
-        throw new Error(hide(`${res.status} ${body.code || ''}`));
-      }
-      throw new Error('여러 번 시도했지만 답이 없음');
-    },
-  };
-}
+import { client, getRuns, getRegions, getResults, LEAF } from '../src/genrank.mjs';
+import { ROOT, DATA, readAll, regionMeta, writeRegion, writeMeta } from '../src/lib/store.mjs';
 
 export async function refresh({ api, dataDir = DATA, log = console.log, cacheDir }) {
   const { regions } = readAll(dataDir);
   const have = new Map(regions.map((r) => [r.slug, r]));
-  const runs = await api.get('/runs?language=ko&scope=regional&weeks=3');
-  const week = runs.runs.filter((r) => r.status === 'completed').map((r) => r.week_start).sort().at(-1);
+  const runs = await getRuns(api);
+  const week = runs.filter((r) => r.status === 'completed').map((r) => r.week_start).sort().at(-1);
   if (!week) { log('끝난 측정이 없습니다.'); return { week: null, updated: 0, failed: [] }; }
   if (regions.length && regions.every((r) => (r.weeks.at(-1) || '') >= week)) { log(`이미 ${week} 주까지 받았습니다.`); return { week, updated: 0, failed: [] }; }
-  const list = (await api.get('/regions?language=ko')).regions;
+  const list = await getRegions(api);
   const slugs = list.filter((r) => r.leaves?.some((l) => l.key === LEAF)).map((r) => r.slug);
   const failed = [];
   let updated = 0;
@@ -60,7 +23,7 @@ export async function refresh({ api, dataDir = DATA, log = console.log, cacheDir
     if (old && (old.weeks.at(-1) || '') >= week) continue; // 지난번에 하다 만 곳부터 잇는다
     if (api.left() <= 1) { failed.push(slug); continue; }
     try {
-      const raw = await api.get(`/questions/${LEAF}--${slug}/results?language=ko&week=${week}`);
+      const raw = await getResults(api, slug, week);
       if (raw.week_start !== week || !Array.isArray(raw.responses)) throw new Error('다른 주의 답');
       if (cacheDir) { fs.mkdirSync(cacheDir, { recursive: true }); fs.writeFileSync(path.join(cacheDir, `r-${slug}@${week}.json`), JSON.stringify(raw)); }
       const head = regionMeta(list, slug, raw.question);

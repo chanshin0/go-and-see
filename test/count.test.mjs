@@ -123,7 +123,7 @@ test('등급은 숫자를 남기지 않고, 같은 주에 AI끼리 달랐는지�
 });
 
 // 자료 전체를 훑는다: 옮기면 안 되는 것이 하나라도 있으면 멈춘다
-test('data/에 순위, 지수, 등급, 치켜세우는 말이 없다', () => {
+test('weeks/에 순위, 지수, 등급, 치켜세우는 말이 없다', () => {
   for (const r of readAll().regions) {
     for (const p of r.places) for (const c of p.claims) {
       assert.ok(!('v' in c) || c.k === 'beds', `${p.name} ${c.k}`);

@@ -6,7 +6,8 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { ROOT, writeRegion, writeMeta, readAll } from '../src/lib/store.mjs';
 import { deriveWeek, mergeWeek } from '../src/lib/derive.mjs';
-import { client, refresh } from '../scripts/refresh.mjs';
+import { client, getRuns, getRegions, getResults } from '../src/genrank.mjs';
+import { refresh } from '../scripts/refresh.mjs';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'gas-'));
 const build = (data, out) => execFileSync('node', ['src/build.mjs'], { cwd: ROOT, env: { ...process.env, DATA_DIR: data, OUT_DIR: out, OG: 'off', SITE_URL: 'https://example.org/sub/path', GENRANK_API_KEY: 'grk_FAKE_FOR_TEST' }, encoding: 'utf8' });
@@ -67,4 +68,29 @@ test('갱신: API가 실패하면 지난 자료를 그대로 둔다', async () =
     assert.deepEqual(r.failed, ['x']);
     assert.equal(read(d, 'regions/x.json'), before);
   }
+});
+
+test('API: 세 주소를 그대로 부르고, 다른 파일에서는 부르지 않는다', async () => {
+  const seen = [];
+  const api = { get: async (u) => { seen.push(u); return { runs: [], regions: [] }; } };
+  await getRuns(api); await getRegions(api); await getResults(api, 'x', '2026-12-20');
+  assert.deepEqual(seen.map((u) => u.split('?')[0]), ['https://www.genrank.com/api/v2/runs', 'https://www.genrank.com/api/v2/regions', 'https://www.genrank.com/api/v2/questions/services-care-senior--x/results']);
+  for (const d of ['src', 'scripts']) for (const f of fs.readdirSync(path.join(ROOT, d), { recursive: true }).map(String)) if (/js$/.test(f) && f !== 'genrank.mjs') assert.ok(!read(ROOT, path.join(d, f)).includes('genrank.com/api'), f);
+});
+
+test('새 주를 받지 못한 지역은 지난 주 자료라고 말하고, 옮긴 말에는 그 지역의 질문 화면이 붙는다', () => {
+  const d = tmp(); const o = tmp();
+  const head = (s) => ({ slug: s, short: s === 'x' ? '엑스' : '와이', name: s, group: '경기도', aliases: [], question: { slug: `services-care-senior--${s}`, text: `${s === 'x' ? '엑스' : '와이'} 요양병원 추천해 줘` }, weeks: [], answers: [], places: [] });
+  const t = '- 가람요양병원: 쾌적한 환경에서 재활치료를 하고 있습니다.\n\n병실을 직접 방문해 눈으로 확인하는 것이 좋습니다.';
+  writeRegion(mergeWeek(head('x'), deriveWeek(result('2026-12-13', t))), d);
+  const y = result('2026-12-20', t); y.responses[0].entities[0].id = 'bbbbbb-1';
+  writeRegion(mergeWeek(head('y'), deriveWeek(y)), d);
+  writeMeta(LIST, readAll(d).regions, d);
+  build(d, o);
+  assert.match(read(o, 'r/x/index.html'), /지난 주 자료입니다\. 12월 20일 주의 답을 아직 받지 못해, 12월 13일 주까지/);
+  assert.doesNotMatch(read(o, 'r/y/index.html'), /지난 주 자료입니다/);
+  const home = read(o, 'index.html');
+  assert.match(home, /href="https:\/\/www\.genrank\.com\/ko-kr\/q\/services-care-senior--y"/);
+  assert.match(home, /AI의 답 2개 가운데 [^<]+ 적은 답은 하나도 없었습니다/);
+  assert.match(read(o, 'offline.html'), /아직 받아 두지 않은/);
 });

@@ -14,7 +14,8 @@
     "refresh": "node scripts/refresh.mjs",
     "test": "node --test test/*.test.mjs",
     "check": "node scripts/check-site.mjs",
-    "rehearse": "node tools/rehearse.mjs"
+    "rehearse": "node tools/rehearse.mjs",
+    "phone": "node tools/phone.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-kr": "^6.0.0",

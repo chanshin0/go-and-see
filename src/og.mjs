@@ -5,6 +5,7 @@ import { Resvg } from '@resvg/resvg-js';
 import { ROOT } from './lib/store.mjs';
 import { escapeHtml as e } from './lib/text.mjs';
 import { comma, weekWord } from './lib/words.mjs';
+import { unsaidTitle } from './pages/others.mjs';
 
 const F = ['PlexKR-600-korean', 'PlexKR-600-latin', 'NanumPen-korean', 'NanumPen-latin'].map((f) => path.join(ROOT, 'assets/og-fonts', `${f}.ttf`));
 const PLEX = 'IBM Plex Sans KR SemiBold, IBM Plex Sans KR, IBM Plex Sans KR SmBld';
@@ -56,7 +57,7 @@ export function makeOg({ write, regions, paths, nation, countRegion }) {
   save('home', { kicker: '가서 보세요', title: '내일 요양병원에 가 보시나요?', hand: '물을 것, 볼 것 적어 드려요', foot: src });
   save('notebook', { kicker: '가서 보세요', title: '내 수첩', hand: '본 대로 적어 두세요', foot: '적은 것은 이 기기에만 남습니다' });
   save('difference', { kicker: '가서 보세요', title: '요양병원과 요양원은 어떻게 다른가', hand: '가기 전에 이것부터', foot: '출처: 법제처 찾기쉬운 생활법령정보' });
-  if (nation.all.length) save('found', { kicker: '세어 보니', title: `AI의 답 ${comma(nation.all.length)}개 중 ${comma(nation.go.length)}개가 직접 가 보라고 했습니다`, hand: '그래서 수첩을 만듭니다', foot: src });
+  if (nation.all.length) save('found', { kicker: '세어 보니', title: unsaidTitle(nation), hand: '그래서 가서 봅니다', foot: src });
   for (const r of regions) {
     const c = countRegion(r);
     save(`r/${r.slug}`, { kicker: `${r.short}에서 가 볼 곳 고르기`, title: `AI들이 이름을 댄 곳 ${comma(c.places.length)}곳`, hand: '세 곳까지 골라 수첩으로', foot: `출처: GenRank.com, ${weekWord(c.now, true)}` });

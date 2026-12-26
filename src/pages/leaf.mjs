@@ -2,12 +2,13 @@ import { escapeHtml as e } from '../lib/text.mjs';
 import { leafOf, aiName } from '../lib/leaf.mjs';
 import { TONIGHT, NIGHT_NOTE, MORNING, LOOK, AFTER, CLAIM_LABEL } from '../lib/questions.mjs';
 import { REFS } from '../lib/official.mjs';
-import { weekWord, howMany, iGa } from '../lib/words.mjs';
+import { weekWord, howMany, iGa, comma } from '../lib/words.mjs';
 import { latest } from '../lib/facts.mjs';
 import { page, link, credit, out, MARKS, SITE } from './layout.mjs';
 
 const MARK_WORD = { good: '괜찮다', hmm: '모르겠다', bad: '걸린다' };
 
+const saidCount = (N, id) => { const { n } = N.said.rows.find((x) => x.id === id); return n ? howMany(n, '개') : '0개'; };
 const refLine = (key) => {
   if (!key) return '';
   const r = REFS[key];
@@ -17,9 +18,10 @@ const marks = (id, label) => `<div class="marks" role="group" aria-label="${e(la
   .map(([k, w]) => `<button type="button" class="mark" data-mark="${k}" aria-pressed="false">${MARKS[k]}<span>${w}</span></button>`).join('')}</div>`;
 const note = (id, label, ph) => `<label class="note"><span class="vh">${e(label)} 적기</span><textarea rows="1" data-note="${id}" placeholder="${e(ph)}"></textarea></label>`;
 
+/** 옮긴 말. q.at(지역)을 주면 그 지역의 GenRank.com 질문 화면과 측정 주를 바로 아래에 단다. */
 export function quoteHtml(q) {
   const text = `${q.h ? '… ' : ''}${e(q.x)}${q.t ? ' …' : ''}`;
-  return `<blockquote class="ai">${q.col ? `<span class="col">${e(q.col)}</span> ` : ''}<q>${text}</q> <cite>${e(aiName(q.ai))}, ${weekWord(q.w)}</cite></blockquote>`;
+  return `<blockquote class="ai">${q.col ? `<span class="col">${e(q.col)}</span> ` : ''}<q>${text}</q> <cite>${e(aiName(q.ai))}, ${weekWord(q.w)}</cite></blockquote>${q.at ? credit(link.question(q.at), `“${q.at.question.text}”에 AI들이 한 답`, weekWord(q.w, true)) : ''}`;
 }
 
 function item({ id, s, q, why, ref, quotes = [], split, calc, timer, noMarks, ph = '본 대로 적기', label, more = '' }) {
@@ -38,9 +40,10 @@ ${more}${refLine(ref)}
 /** 긴 법인 이름은 재단 뒤에서 줄을 바꾼다 */
 export const nameHtml = (n) => e(n).replace(/재단(?=[가-힣])/g, '재단<wbr>');
 
-export function leafHtml({ base, region, place, path, paths }) {
+export function leafHtml({ base, region, place, path, paths, nation }) {
   const L = leafOf(place, region);
   const now = weekWord(latest(region), true);
+  const span = region.weeks.length > 1 ? `${weekWord(region.weeks[0], true)}부터 ${weekWord(latest(region))}까지` : now; // 옮긴 말은 여러 주의 것이다
   const home = place.kind === 'home';
   const clinic = place.kind === 'clinic';
   const mapQ = encodeURIComponent(`${region.short} ${place.name.replace(/\s*\(.*\)/, '')}`);
@@ -52,7 +55,7 @@ export function leafHtml({ base, region, place, path, paths }) {
     label: CLAIM_LABEL[it.k],
   }));
 
-  return `<article class="leaf" data-leaf data-id="${e(place.id)}" data-region="${e(region.slug)}" data-region-name="${e(region.short)}" data-name="${e(place.name)}" data-path="${e(path)}" data-week="${latest(region)}" data-map="${mapQ}">
+  return `<article class="leaf" data-leaf data-id="${e(place.id)}" data-region="${e(region.slug)}" data-region-name="${e(region.short)}" data-name="${e(place.name)}" data-path="${e(path)}" data-week="${latest(region)}" data-map="${mapQ}" data-ask="${e(link.question(region))}" data-asked="${e(region.question.text)}">
 <header class="leaf-head">
 <p class="where"><a href="${base}/r/${region.slug}/">${e(region.short)}</a></p>
 <h1>${nameHtml(place.name)}</h1>
@@ -92,16 +95,16 @@ ${home ? `<li>${out(REFS.ltc.u, '노인장기요양보험 장기요양기관 찾
 
 <section class="part" data-part="visit" aria-labelledby="v-${place.id}">
 <h2 id="v-${place.id}">가서, 직접 볼 것<span class="print-name">${e(place.name)}</span></h2>
-<p class="lead">AI가 답할 수 없는 일곱 가지입니다. 본 대로 표시하세요.</p>
+<p class="lead">AI가 답할 수 없는 일곱 가지입니다. 본 대로 표시하세요.${nation?.said.of ? ` 전국의 답 ${comma(nation.said.of)}개 가운데 어르신을 부르는 말을 적은 답은 ${saidCount(nation, 'voice')}, 호출벨에 걸리는 시간을 적은 답은 ${saidCount(nation, 'bell')}입니다.` : ''}</p>
 <ol class="items">
 ${LOOK.map((t) => item({ ...t, id: `l-${t.id}`, q: e(t.q) })).join('\n')}
 </ol>
 ${claims.length ? `<h3>AI가 한 말, 맞는지 볼 것</h3>
 <p class="lead">회색 글씨는 AI의 답에서 그대로 옮긴 말입니다. 사실인지 저희가 확인한 것이 아니고, 병원이 한 말도 아닙니다.</p>
 <ol class="items claims">${claims.join('\n')}</ol>
-${credit(link.question(region), `“${region.question.text}”에 AI들이 한 답`, now)}`
+${credit(link.question(region), `“${region.question.text}”에 AI들이 한 답`, span)}`
     : `<p class="none">이곳을 두고 옮길 만한 AI의 말은 없습니다. 좋다거나 나쁘다는 뜻이 아닙니다. 위의 일곱 가지를 보시면 됩니다.</p>
-${credit(link.question(region), `“${region.question.text}”에 AI들이 한 답`, now)}`}
+${credit(link.question(region), `“${region.question.text}”에 AI들이 한 답`, span)}`}
 <ol class="items own">
 ${item({ id: 'own', s: '따로 본 것', q: '우리 부모님이라서 따로 볼 것', noMarks: true, ph: '예: 창가 자리, 텔레비전 소리, 드시는 약' })}
 </ol>

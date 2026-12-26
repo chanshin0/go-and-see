@@ -1,5 +1,5 @@
 import { escapeHtml as e } from '../lib/text.mjs';
-import { countRegion, aisOf, latest } from '../lib/facts.mjs';
+import { countRegion, countSaid, newNames, aisOf, latest } from '../lib/facts.mjs';
 import { regionLead, regionFacts, regionGo } from '../lib/region-facts.mjs';
 import { aiName } from '../lib/leaf.mjs';
 import { SOURCE_KINDS } from '../lib/sources.mjs';
@@ -19,6 +19,7 @@ export function regionPage(ctx) {
   const { base, region: r, paths, near, meta } = ctx;
   const c = countRegion(r);
   const now = weekWord(latest(r), true);
+  const span = r.weeks.length > 1 ? `${weekWord(r.weeks[0], true)}부터 ${weekWord(latest(r))}까지` : now; // 여러 주를 함께 센 것에 단다
   const pickable = c.places.filter((p) => paths.has(p.id));
   const wards = pickable.filter((p) => p.kind !== 'home');
   const many = wards.filter((p) => aisOf(p, r.weeks).length >= 2);
@@ -27,9 +28,10 @@ export function regionPage(ctx) {
   const skipped = c.places.filter((p) => !paths.has(p.id));
   const facts = regionFacts(r);
   const go = regionGo(r);
+  const fresh = newNames(r);
   const list = (ps) => `<ul class="picks">${ps.map((p) => row(base, r, p, paths)).join('')}</ul>`;
   const evidence = (f) => (f.quotes?.length ? f.quotes.map((q) => `${q.of ? `<p class="of">${e(q.of)}</p>` : ''}${quoteHtml(q)}`).join('') : `<p>${(f.names || []).map(e).join(', ')}</p>`);
-  const factLi = (f) => `<li><p>${e(f.text)}</p>${f.quotes || f.names ? `<details><summary>${f.quotes ? 'AI가 적은 말 보기' : '어디인지 보기'}</summary>${evidence(f)}${f.link ? `<p><a href="${base}/${f.link}/">무엇이 다른지 보기</a></p>` : ''}${credit(link.question(r), `“${r.question.text}”에 AI들이 한 답`, now)}</details>` : ''}</li>`;
+  const factLi = (f) => `<li><p>${e(f.text)}</p>${f.quotes || f.names ? `<details><summary>${f.quotes ? 'AI가 적은 말 보기' : '어디인지 보기'}</summary>${evidence(f)}${f.link ? `<p><a href="${base}/${f.link}/">무엇이 다른지 보기</a></p>` : ''}${credit(link.question(r), `“${r.question.text}”에 AI들이 한 답`, span)}</details>` : ''}</li>`;
   const late = meta.week && latest(r) < meta.week;
   const nowAns = r.answers.filter((a) => a.w === latest(r));
 
@@ -37,26 +39,28 @@ export function regionPage(ctx) {
 <p class="crumb"><a href="${base}/">지역 다시 고르기</a></p>
 <h1>${e(r.short)}에서 가 볼 곳을<br>세 곳까지 고르세요</h1>
 <p class="hint">가나다순입니다. 순위가 아니고, AI가 이름을 댔다고 좋은 병원이라는 뜻도 아닙니다.</p>
-${late ? `<p class="flag">이 지역은 ${weekWord(meta.week)}의 답을 아직 받지 못해, ${weekWord(latest(r))}까지의 답으로 보여 드립니다.</p>` : ''}
+${late ? `<p class="flag">지난 주 자료입니다. ${weekWord(meta.week)}의 답을 아직 받지 못해, ${weekWord(latest(r))}까지의 답으로 보여 드립니다.</p>` : ''}
 <p class="flag" data-stale="${latest(r) || ''}" hidden></p>
 
-<form class="choose" data-choose="${e(r.slug)}" aria-labelledby="pick">
+<form class="choose" data-choose="${e(r.slug)}" data-week="${latest(r) || ''}" aria-labelledby="pick">
 <h2 id="pick" class="vh">가 볼 곳</h2>
 ${many.length ? `<h3>AI 둘 이상이 이름을 댄 곳 <span>${comma(many.length)}곳</span></h3>${list(many)}` : ''}
 ${one.length ? `<details class="more"${many.length ? '' : ' open'}><summary>한 AI만 이름을 댄 곳 <span>${comma(one.length)}곳</span></summary>${list(one)}</details>` : ''}
 ${homes.length ? `<details class="more"><summary>요양원으로 보이는 곳 <span>${comma(homes.length)}곳</span></summary><p class="hint">요양병원과는 다른 곳입니다. <a href="${base}/difference/">차이 보기</a></p>${list(homes)}</details>` : ''}
 ${skipped.length ? `<p class="hint">이름만으로 어디인지 알 수 없는 것 ${howMany(skipped.length, '개')}는 뺐습니다: ${skipped.map((p) => e(p.name)).join(', ')}</p>` : ''}
 ${pickable.length ? '' : `<p class="empty">아직 고를 곳이 없습니다. <a href="${base}/notebook/#blank">빈 수첩</a>을 들고 가셔도 됩니다.</p>`}
-${credit(link.region(r), `${r.short} 요양병원 화면`, now)}
+${credit(link.region(r), `${r.short} 요양병원 화면`, span)}
 <div class="bar" data-bar hidden><p data-bar-text aria-live="polite"></p><button type="submit" class="btn">수첩 만들기</button></div>
 </form>
 
 <section class="facts" aria-labelledby="facts"><h2 id="facts">이 지역의 AI 답에서 알아 둘 것</h2>
 <p>${e(regionLead(r))}</p>
-${credit(link.region(r), `${r.short} 요양병원 화면`, now)}${facts.length ? `<ul>${factLi(facts[0])}</ul>` : ''}
+${credit(link.region(r), `${r.short} 요양병원 화면`, span)}${facts.length ? `<ul>${factLi(facts[0])}</ul>` : ''}
+${fresh.length ? `<p>이번 주에 처음 나온 이름이 ${howMany(fresh.length, '곳')} 있습니다: ${fresh.map((p) => e(p.name)).join(', ')}</p>` : ''}
 ${facts.length > 1 ? `<details class="more"><summary>알아 둘 것 <span>${howMany(facts.length - 1, '가지')} 더</span></summary><ul>${facts.slice(1).map(factLi).join('\n')}</ul></details>` : ''}</section>
 
-${go.n ? `<section class="go"><h2>AI도 가 보라고 했습니다</h2><p>${e(eulReul(r.short))} 물은 답 ${comma(go.of)}개 가운데 ${comma(go.n)}개에 직접 가서 보라는 말이 들어 있습니다.</p>${go.best ? quoteHtml({ ...go.best.go, ai: go.best.ai, w: go.best.w }) : ''}${credit(link.question(r), `“${r.question.text}”에 AI들이 한 답`, now)}</section>` : ''}
+${unsaidHere(r)}
+${go.n ? `<section class="go"><h2>AI도 가 보라고 했습니다</h2><p>${e(eulReul(r.short))} 물은 답 ${comma(go.of)}개 가운데 ${comma(go.n)}개에 직접 가서 보라는 말이 들어 있습니다.</p>${go.best ? quoteHtml({ ...go.best.go, ai: go.best.ai, w: go.best.w }) : ''}${credit(link.question(r), `“${r.question.text}”에 AI들이 한 답`, span)}</section>` : ''}
 
 <section class="basis"><h2>AI들은 무엇을 보고 답했나</h2>
 <p>${basisLine(nowAns)}</p>
@@ -72,6 +76,15 @@ ${near.length ? `<p class="next">${e(r.group)}의 다른 지역: ${near.map((n) 
     body,
     jsonld: { '@context': 'https://schema.org', '@type': 'ItemList', name: `${r.short}에서 AI가 이름을 댄 곳(가나다순, 순위 아님)`, itemListOrder: 'https://schema.org/ItemListUnordered', numberOfItems: many.length, itemListElement: many.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: p.name, url: `${ctx.site}/r/${r.slug}/${encodeURIComponent(paths.get(p.id))}/` })) },
   });
+}
+
+/** 이 지역의 답에서도 센다: 가서 보라고 하는 것들이 몇 개의 답에 나왔는가 */
+function unsaidHere(r) {
+  const S = countSaid(r.answers.filter((a) => !a.empty));
+  if (!S.of) return '';
+  const none = S.rows.filter((x) => !x.n);
+  const some = S.rows.filter((x) => x.n);
+  return `<section class="go"><h2>이 지역의 답에 없는 말</h2><p>${e(eulReul(r.short))} 물은 답 ${comma(S.of)}개에서 가서 보실 여섯 가지를 찾아보았습니다. ${none.length ? `${none.map((x) => `“${x.short}”`).join(', ')}${none.length > 1 ? ' 이야기는 모두' : ' 이야기는'} 한 번도 없었습니다.` : ''} ${some.length ? `${some.map((x) => `“${x.short}” ${howMany(x.n, '개')}`).join(', ')}에는 있었습니다.` : ''}</p>${credit(link.question(r), `“${r.question.text}”에 AI들이 한 답`, `${weekWord(r.weeks[0], true)}부터 ${weekWord(latest(r))}까지`)}</section>`;
 }
 
 function basisLine(answers) {

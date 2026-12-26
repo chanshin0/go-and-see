@@ -49,7 +49,7 @@ for (const f of files.filter((x) => x.endsWith('.html'))) {
 }
 const map = [...fs.readFileSync(path.join(dir, 'sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)/g)].map((m) => decodeURIComponent(m[1]));
 for (const u of map) if (!canon.has(u)) bad.push(`sitemap에만 있음: ${u}`);
-for (const u of canon) if (!map.includes(u) && !u.endsWith('404.html')) bad.push(`sitemap에 없음: ${u}`);
+for (const u of canon) if (!map.includes(u) && !/(404|offline)\.html$/.test(u)) bad.push(`sitemap에 없음: ${u}`);
 if (/Disallow: \/\S*/.test(fs.readFileSync(path.join(dir, 'robots.txt'), 'utf8'))) bad.push('robots가 막음');
 const key = process.env.GENRANK_API_KEY;
 for (const f of files.filter((x) => !/\.(png|woff2)$/.test(x))) {

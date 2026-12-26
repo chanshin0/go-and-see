@@ -3,6 +3,7 @@ import { fragments, claimsFrom, adviceToGo, plainCol } from './claims.mjs';
 import { placeKind, core } from './places.mjs';
 import { sourceKind } from './sources.mjs';
 import { safeUrl } from './text.mjs';
+import { saidIn } from './unsaid.mjs';
 
 /** 화면에 쓰는 AI 이름. 같은 회사의 모델 판이 바뀌어도 한 AI로 센다. */
 export const AIS = {
@@ -85,7 +86,8 @@ export function deriveWeek(raw) {
         p.claims.push({ w: week, ai, ...c, ...(c.x && plainCol(f.col) ? { col: f.col } : {}), ...(official ? { u: official } : {}) });
       }
     }
-    answers.push({ w: week, ai, n: (r.entities || []).length, src, links: links.slice(0, LINKS_PER_ANSWER), ...(go ? { go } : {}), ...(held ? { held } : {}) });
+    const { say, near } = saidIn(r.response_text);
+    answers.push({ w: week, ai, n: (r.entities || []).length, say, ...(near.length ? { near } : {}), src, links: links.slice(0, LINKS_PER_ANSWER), ...(go ? { go } : {}), ...(held ? { held } : {}) });
   }
   for (const [id, by] of grades) {
     // 한 AI가 두 등급을 적은 것은 세지 않는다. 서로 다른 AI가 다르게 적었을 때만이다.

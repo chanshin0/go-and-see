@@ -106,7 +106,7 @@ async function rehearse(name, { mode, key = KEY, raw, want }) {
     if (r.code) { build = `실패(${cmd})`; break; }
   }
   server.close();
-  const now = readAll(path.join(work, 'data')).regions;
+  const now = readAll(path.join(work, 'weeks')).regions;
   const got = { refresh, build, fresh: now.filter((r) => r.weeks.at(-1) === next).length, of: now.length, commits: Number(git('rev-list', '--count', 'HEAD')), left: fs.existsSync(env.GITHUB_OUTPUT) ? fs.readFileSync(env.GITHUB_OUTPUT, 'utf8').trim() : '' };
   const leak = log.join('').includes(KEY);
   const ok = !leak && Object.entries(want).every(([k, v]) => (v instanceof RegExp ? v.test(got[k]) : got[k] === v));

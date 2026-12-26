@@ -3,8 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-export const DATA = path.join(ROOT, 'data');
-export const LEAF = 'services-care-senior';
+export const DATA = path.join(ROOT, 'weeks');
 
 /** 지역의 이름표. 짧은 이름은 GenRank 질문 문장에서 그대로 가져온다("분당 요양병원 추천해 줘" → "분당"). */
 export function regionMeta(list, slug, question) {
@@ -36,7 +35,7 @@ export function writeMeta(list, regions, dir = DATA) {
   fs.writeFileSync(path.join(dir, 'meta.json'), `${JSON.stringify({ week, regions: regions.length, unmeasured }, null, 1)}\n`);
 }
 
-/** data/를 읽는다. 깨진 지역은 건너뛰고 이름을 남긴다 — 한 곳 때문에 사이트가 멈추지 않는다. */
+/** weeks/를 읽는다. 깨진 지역은 건너뛰고 이름을 남긴다 — 한 곳 때문에 사이트가 멈추지 않는다. */
 export function readAll(dir = DATA) {
   const regions = [];
   const broken = [];

@@ -2,7 +2,10 @@
 const CACHE = 'go-and-see-__VERSION__';
 const KEEP = 'go-and-see-kept'; // 수첩에 담은 화면. 판이 바뀌어도 지우지 않는다.
 const BASE = '__BASE__';
-const SHELL = ['/', '/notebook/', '/style.css', '/app.js', '/find.js', '/icon.svg'].map((p) => BASE + p);
+const SHELL = ['/', '/notebook/', '/offline.html', '/style.css', '/app.js', '/find.js', '/icon.svg'].map((p) => BASE + p);
+// 받아 둔 것이 있으면 이만큼만 기다리고 그것을 쓴다(밀리초). 모양과 움직임을 맡은 파일은 짧게 기다려 수첩이 늦지 않게 한다
+const WAIT = 4000;
+const WAIT_PART = 800;
 
 self.addEventListener('install', (ev) => ev.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (ev) => ev.waitUntil(
@@ -11,20 +14,25 @@ self.addEventListener('activate', (ev) => ev.waitUntil(
 self.addEventListener('fetch', (ev) => {
   const url = new URL(ev.request.url);
   if (ev.request.method !== 'GET' || url.origin !== location.origin || !url.pathname.startsWith(`${BASE}/`)) return;
-  const still = /\/fonts\//.test(url.pathname);
+  const font = /\/fonts\//.test(url.pathname);
+  const notebook = url.pathname === `${BASE}/notebook/`;
+  const load = (async () => {
+    const res = await fetch(ev.request);
+    const copy = res.ok ? res.clone() : null;
+    return { res, saved: copy && caches.open(font ? KEEP : CACHE).then((c) => c.put(ev.request, copy)) };
+  })();
   ev.respondWith((async () => {
-    if (still) {
-      const hit = await caches.match(ev.request);
-      if (hit) return hit;
-    }
+    // 지금 판에서 먼저 찾고, 없으면 담아 둔 것에서 찾는다
+    const have = await (await caches.open(CACHE)).match(ev.request, { ignoreSearch: true }) || await (await caches.open(KEEP)).match(ev.request, { ignoreSearch: true });
+    if (have && (font || notebook)) return have; // 수첩은 기다리지 않는다. 새 판은 뒤에서 받아 둔다
     try {
-      const res = await fetch(ev.request);
-      if (res.ok) (await caches.open(still ? KEEP : CACHE)).put(ev.request, res.clone());
-      return res;
+      if (!have) return (await load).res;
+      return await Promise.race([load.then((x) => x.res), new Promise((_, no) => { setTimeout(() => no(new Error('느림')), /\.(js|css)$/.test(url.pathname) ? WAIT_PART : WAIT); })]);
     } catch {
-      return (await caches.match(ev.request, { ignoreSearch: true })) || (ev.request.mode === 'navigate' ? caches.match(`${BASE}/notebook/`) : Response.error());
+      return have || (ev.request.mode === 'navigate' ? caches.match(`${BASE}/offline.html`) : Response.error());
     }
   })());
+  ev.waitUntil(load.then((x) => x.saved).catch(() => {}));
 });
 
 self.addEventListener('message', (ev) => {

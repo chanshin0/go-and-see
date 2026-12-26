@@ -22,6 +22,17 @@ export function notebookPage(ctx) {
   });
 }
 
+/** 한 줄로: 하나도 없던 것이 있으면 그것을, 없으면 가장 적은 것을 말한다 */
+export function unsaidTitle(N) {
+  const [a] = N.said.rows;
+  const of = `AI의 답 ${comma(N.said.of)}개 가운데 ${a.s.replace(/지$/, '지를')} 적은 답은`;
+  return a.n ? `${of} ${howMany(a.n, '개')}뿐이었습니다` : `${of} 하나도 없었습니다`;
+}
+/** 많고 적음을 막대로 그리지 않고 수만 적는다 */
+export const unsaidTable = (S) => `<table class="said-table"><caption>답 ${comma(S.of)}개 가운데 이것을 적은 답</caption><thead><tr><th scope="col">가서 볼 것</th><th scope="col">적은 답</th></tr></thead><tbody>${S.rows.map((x) => `<tr><th scope="row">${e(x.s)}</th><td>${comma(x.n)}개</td></tr>`).join('')}</tbody></table>`;
+/** 센 답의 원래 화면: 지역마다 GenRank.com의 질문 화면 하나 */
+export const askedList = (regions) => `<details><summary>센 답의 원래 화면 ${comma(regions.length)}곳 보기</summary><p class="asked">${regions.map((r) => out(link.question(r), e(r.question.text.replace(/ 추천해 줘$/, '')))).join(' ')}</p></details>`;
+
 export function foundPage(ctx) {
   const { base, regions, nation: N, paths } = ctx;
   const now = weekWord(N.now, true);
@@ -34,7 +45,12 @@ export function foundPage(ctx) {
   const before = N.rankCite.find((x) => x.cited > x.of / 2);
   const quiet = N.rankCite.filter((x) => before && x.w < before.w).at(-1);
   const both = N.go.filter((a) => a.region.places.some((x) => x.claims.some((c) => c.w === a.w && c.ai === a.ai && (c.k === 'kind' || c.k === 'clean')))).length;
+  const S = N.said;
   const secs = [
+    { id: 'unsaid', when: S.of > 0, h: unsaidTitle(N),
+      b: `<p>수첩이 가서 보시라고 적은 여섯 가지가 답에 나오는지 하나하나 찾아보았습니다. 스치듯 한 번만 적혀 있어도 나온 것으로 셌습니다.</p>${unsaidTable(S)}
+<p>AI가 틀렸다는 뜻이 아닙니다. 이런 것은 가 본 사람만 압니다. 그래서 가서 보시고, 보신 것을 수첩 맨 위에 적으시도록 했습니다.</p>
+<details><summary>비슷하지만 따로 센 말 보기</summary><p>${S.rows.filter((x) => x.near).map((x) => `${e(x.nearWord)} ${comma(x.near)}개`).join(', ')}. 바로 그것을 적은 답은 아니어서 위의 수에 넣지 않았습니다. <a href="${base}/how/#unsaid">센 규칙</a></p></details>` },
     { id: 'go', h: `AI의 답 ${comma(N.go.length)}개가 직접 가 보라고 했습니다`,
       b: `<p>${comma(regions.length)}개 지역에서 받은 답 ${comma(N.all.length)}개를 모두 세었습니다. 그 가운데 ${comma(N.go.length)}개에 직접 방문하거나 눈으로 보라고 권하는 문장이 있었습니다. 가장 자주 말한 것은 ${e(aiName(goBy[0].ai))}로, 답 ${comma(goBy[0].of)}개 가운데 ${comma(goBy[0].n)}개입니다.</p>${ctx.goQuotes.map(quoteHtml).join('')}
 <details><summary>AI마다 몇 번인지 보기</summary><p>${goBy.map((g) => `${e(aiName(g.ai))} ${comma(g.of)}개 중 ${comma(g.n)}개`).join(', ')}. 전화로도 된다는 말, 누리집을 보라는 말, 권하는 말 없이 “방문 상담”이라고만 적은 제목은 빼고 세었습니다. <a href="${base}/how/#go">센 규칙</a></p></details>` },
@@ -54,9 +70,9 @@ export function foundPage(ctx) {
   return page({
     ...ctx, path: '/found/', cls: 'plain', og: 'og/found.png',
     title: `요양병원을 묻는 AI의 답 ${comma(N.all.length)}개를 세어 보니`,
-    desc: `${comma(regions.length)}개 지역, 네 주 동안의 답을 모두 세었습니다. ${comma(N.go.length)}개는 직접 가 보라고 했고, ${comma(praised.length)}곳은 직접 본 것이 아닌데 쾌적하거나 친절하다고 적었습니다. 출처 GenRank.com.`,
+    desc: `${comma(regions.length)}개 지역, 네 주 동안의 답을 모두 세었습니다. ${unsaidTitle(N).replace(/^AI의 답 [^ ]+ 가운데 /, '')}. ${comma(N.go.length)}개는 직접 가 보라고 했고, ${comma(praised.length)}곳은 직접 본 것이 아닌데 쾌적하거나 친절하다고 적었습니다. 출처 GenRank.com.`,
     body: `<div class="wrap read"><h1>요양병원을 묻는<br>AI의 답 ${comma(N.all.length)}개를<br>세어 보니</h1>
-<p class="lead big">${comma(regions.length)}개 지역에서 “○○ 요양병원 추천해 줘”라고 물은 답을 네 주 동안 모두 모아 세었습니다. 순위표에는 나오지 않는 것들입니다.</p>${cr}
+<p class="lead big">${comma(regions.length)}개 지역에서 “○○ 요양병원 추천해 줘”라고 물은 답을 네 주 동안 모두 모아 세었습니다. 순위표에는 나오지 않는 것들입니다.</p>${cr}${askedList(regions)}
 ${secs.map((s) => `<section id="${s.id}"><h2>${e(s.h)}</h2>${s.b}${cr}</section>`).join('\n')}
 <p class="next"><a href="${base}/how/">어떻게 세었는지, 무엇이 틀릴 수 있는지 보기</a></p></div>`,
   });
@@ -69,7 +85,7 @@ export function howPage(ctx) {
     title: '어떻게 세었나', desc: 'GenRank.com이 매주 모으는 AI의 답 원문에서 이름, 말, 출처를 어떻게 세고 무엇을 뺐는지, 그리고 이 자료로 알 수 없는 것을 적었습니다.',
     body: `<div class="wrap read"><h1>어떻게 세었나</h1>
 <h2>자료</h2><p>GenRank.com은 매주 일요일, 여러 AI에 같은 질문을 하고 답 원문과 출처를 모읍니다. 저희는 그 가운데 “○○ 요양병원 추천해 줘”라는 질문 ${comma(regions.length)}개 지역의 답을 API로 읽었습니다. 지금 화면은 ${weekWord(N.weeks[0], true)}부터 ${weekWord(N.now)}까지 받은 답 ${comma(N.all.length)}개로 만들었습니다. 새 주의 측정이 끝나면 다시 읽어 갱신합니다.</p>
-${credit(link.category, '요양원 및 요양병원 화면', `${weekWord(N.weeks[0], true)}부터 ${weekWord(N.now)}까지`)}
+${credit(link.category, '요양원 및 요양병원 화면', `${weekWord(N.weeks[0], true)}부터 ${weekWord(N.now)}까지`)}${askedList(regions)}
 <h2>이름을 센 방법</h2><ul>
 <li>GenRank.com이 답마다 붙인 식별값으로 셉니다. 이름이 비슷해도 식별값이 다르면 다른 곳으로 셉니다. 그래서 이름이 바뀌었거나 지점 이름이 붙은 같은 병원이 둘로 세였을 수 있습니다. 그런 곳에는 “이름이 비슷한 곳이 따로 있음”이라고 적었습니다.</li>
 <li>전국을 셀 때는, 부산과 해운대처럼 겹치는 지역에서 같은 병원을 두 번 세지 않도록 같은 시·도의 같은 이름을 한 곳으로 셌습니다.</li>
@@ -83,6 +99,14 @@ ${credit(link.category, '요양원 및 요양병원 화면', `${weekWord(N.weeks
 <li>순위, 지수, 평가 등급, 최고나 우수 같은 치켜세우는 말, 되지 않는다거나 없다는 단정이 든 문장도 옮기지 않았습니다. 묻는 사람에게 건네는 조언과 되묻는 말도 뺐습니다.</li>
 <li>평가 등급은 숫자를 옮기지 않고, AI가 등급을 적었다는 것만 알립니다. 지금 등급은 심평원에서 보셔야 합니다.</li>
 <li>전화번호는 한 줄에 번호가 하나뿐일 때만 읽고, 서로 다른 AI 둘 이상이 똑같이 적었고, 다른 번호가 나오지 않았고, 이름이 다른 곳에 붙은 적이 없을 때만 싣습니다. 010 번호는 개인 것일 수 있어 뺐습니다.</li></ul>
+<h2 id="unsaid">“AI가 말하지 않은 것”을 센 규칙</h2><p>답 ${comma(N.said.of)}개의 원문을 한 줄씩 읽어, 아래의 말이 한 번이라도 나오면 그 답을 한 개로 셉니다. 적게 나왔다고 말하려는 것이라, 애매하면 나온 쪽에 넣었습니다.</p><ul>
+<li>어르신을 뭐라고 부르는지: 호칭, 말투, 반말, 존댓말, 이름을 부른다, 눈을 맞춘다. 직원의 태도나 친절만 적은 답은 따로 셉니다.</li>
+<li>호출벨이 울린 뒤 얼마 만에 오는지: 호출이나 벨에 대응, 응답, 시간, 속도가 이어지는 말. 벨이 어디 있는지만 적은 답은 따로 셉니다.</li>
+<li>낮에 침대 밖에 나와 계신지: 침대에만 있다, 누워만 있다, 낮 시간의 활동, 어르신들의 활동 모습</li>
+<li>밥때에 어떻게 드시는지: 식사 시간에 맞춰 가 보라는 말, 식사를 돕는 일, 배식. 식단이나 맛만 적은 답은 따로 셉니다.</li>
+<li>병동의 냄새: 냄새, 악취</li>
+<li>밤에 누가 계시는지: 당직, 그리고 야간이나 24시간에 의사, 간호, 간병, 근무, 상주가 이어지는 말. 밤의 응급 대응이나 24시간 운영만 적은 답은 따로 셉니다.</li></ul>
+<p>걸린 문장과, 넓게 찾았을 때만 걸리는 문장을 늘어놓고 사람의 말뜻으로 다시 읽으며 규칙을 고쳤습니다. “○○ 요양병원 추천해 줘”라고 물은 답에 적혀 있지 않다는 뜻이지, 따로 물으면 AI가 답하지 못한다는 뜻은 아닙니다. 요양원 이야기나 고르는 법을 적은 줄도 함께 셌습니다.</p>
 <h2 id="go">“직접 가 보라”를 센 규칙</h2><p>답 하나에 아래를 모두 갖춘 문장이 하나라도 있으면 한 개로 셉니다. 한 답에 여러 번 나와도 한 개입니다.</p><ul>
 <li>가거나 눈으로 보는 말이 있다: 직접 방문, 둘러보기, 눈으로 확인, 현장 방문</li>
 <li>권하는 말이 있다: ~하세요, 권합니다, 좋습니다, 중요합니다</li>
@@ -133,6 +157,12 @@ export function aboutPage(ctx) {
 <li>글꼴: IBM Plex Sans KR, 나눔손글씨 펜. 둘 다 SIL 오픈 폰트 라이선스입니다.</li></ul>
 <p>협찬이나 광고는 없습니다.</p></div>`,
   });
+}
+
+/** 전파가 끊긴 채 받아 두지 않은 화면을 열었을 때. src/client/sw.js가 보인다. */
+export function offlinePage(ctx) {
+  return page({ ...ctx, path: '/offline.html', cls: 'plain', scripts: ['app.js'], title: '아직 받아 두지 않은 화면입니다', desc: '인터넷이 끊겨 이 화면을 열지 못했습니다. 담아 둔 수첩과 빈 수첩은 전파가 없어도 열립니다.',
+    body: `<div class="wrap read"><h1>아직 받아 두지 않은<br>화면입니다</h1><p class="lead">인터넷이 끊겨 이 화면은 열지 못했습니다. 한 번 열어 본 화면과 담아 둔 수첩은 전파가 없어도 열립니다.</p><p><a class="btn" href="${ctx.base}/notebook/">수첩 열기</a> <a class="btn line" href="">다시 열어 보기</a></p></div>` });
 }
 
 export function notFoundPage(ctx) {

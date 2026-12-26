@@ -1,4 +1,4 @@
-// 받아 둔 응답(.cache/raw)으로 data/를 처음부터 다시 만든다. API를 부르지 않는다.
+// 받아 둔 응답(.cache/raw)으로 weeks/를 처음부터 다시 만든다. API를 부르지 않는다.
 import fs from 'node:fs';
 import path from 'node:path';
 import { deriveWeek, mergeWeek, settlePhones } from '../src/lib/derive.mjs';
@@ -22,4 +22,4 @@ for (const [slug, raws] of Object.entries(by)) {
 settlePhones(metas);
 metas.forEach((r) => writeRegion(r));
 writeMeta(list, metas);
-console.log(`지역 ${metas.length}곳, 응답 ${files.length}개에서 data/를 만들었습니다.`);
+console.log(`지역 ${metas.length}곳, 응답 ${files.length}개에서 weeks/를 만들었습니다.`);

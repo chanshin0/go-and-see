@@ -1,5 +1,6 @@
 import { isVisitable } from './places.mjs';
 import { noSpace } from './text.mjs';
+import { UNSAID } from './unsaid.mjs';
 
 export const latest = (r) => r.weeks.at(-1);
 export const aisOf = (p, weeks) => [...new Set(weeks.flatMap((w) => p.named[w] || []))];
@@ -56,6 +57,15 @@ export function uniqPlaces(rows) {
   });
 }
 
+/** 우리가 가서 보라고 하는 여섯 가지가 답에 나온 수. 적게 나온 것부터. */
+export function countSaid(answers) {
+  const of = answers.filter((a) => a.say);
+  return { of: of.length, rows: UNSAID.map((t) => ({ ...t, n: of.filter((a) => a.say.includes(t.id)).length, near: of.filter((a) => a.near?.includes(t.id)).length })).sort((a, b) => a.n - b.n) };
+}
+
+/** 이번 주에 처음 나온 이름. 앞의 주들에는 한 번도 없던 곳이다. */
+export const newNames = (r) => (r.weeks.length < 2 ? [] : r.places.filter((p) => p.named[latest(r)]?.length && Object.keys(p.named).length === 1));
+
 export function countNation(regions) {
   const all = regions.flatMap((r) => r.answers.filter((a) => !a.empty).map((a) => ({ ...a, region: r })));
   const weeks = [...new Set(regions.flatMap((r) => r.weeks))].sort();
@@ -70,7 +80,7 @@ export function countNation(regions) {
   const split = (f) => uniqPlaces(places.filter(({ p, r }) => f(p, r.weeks)));
   const c = regions.map(countRegion);
   return {
-    weeks, now, all, go, rankCite, rankOthers, places,
+    weeks, now, all, go, said: countSaid(all), rankCite, rankOthers, places,
     total: uniqPlaces(places).length,
     many: uniqPlaces(places.filter(({ p, r }) => aisOf(p, r.weeks).length >= 2)).length,
     homes: uniqPlaces(places.filter(({ p }) => p.kind === 'home')),
