@@ -153,6 +153,10 @@ for (const [when, n, wrote] of [['가기 전', 1, true], ['가는 날', 0, true]
   await p.go(home);
   await look(); await wait(500);
   const o = await onArt(p); if (o[0] < 4.5) fails.push(`${when} 첫 화면의 그림 위 글: 대비 ${o[0]} "${o[1]}"`);
+  // 가장 작은 화면에서는 메뉴가 등갓에 닿는다
+  await p.size(320, 568); await wait(300); const narrow = await onArt(p); console.log(`${when} 첫 화면, 폭 320, 그림 위 글의 가장 낮은 대비 ${narrow[0]} "${narrow[1]}"`);
+  if (narrow[0] < 4.5) fails.push(`${when} 첫 화면(폭 320)의 그림 위 글: 대비 ${narrow[0]} "${narrow[1]}"`);
+  await p.size(375, HEIGHT[375]);
   live.push([`${when} 첫 화면을 엶`, '바로', (await p.js(`document.querySelector('[data-resume]').textContent`)).replace(/[가-힣]+(요양)?병원/, '○○병원')]);
 }
 await p.js(`(() => { const s = JSON.parse(localStorage['go-and-see:v1']); s.seen = { '${r.slug}': { w: '${r.weeks.at(-2) || '2000-01-02'}' } }; localStorage['go-and-see:v1'] = JSON.stringify(s); })()`);
