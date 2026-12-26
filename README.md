@@ -32,7 +32,7 @@ AI가 말한 요양병원을, 내일 가서 보고 물을 **수첩**으로 바�
 | 순위 화면에는 없는, 새로 센 사실 | `/`, `/found/`, 지역마다 "이 지역의 답에 없는 말" | `src/lib/unsaid.mjs`, `src/lib/facts.mjs`, 규칙은 `/how/` |
 | 출처와 GenRank.com 링크, 측정 주 | 옮긴 말마다, 센 수마다 | `src/pages/layout.mjs`의 `credit`, `src/pages/leaf.mjs`의 `quoteHtml`, `scripts/check-site.mjs` |
 | 비었을 때, 느릴 때, 끊겼을 때 | 아래 표 | `src/client/states.js`, `src/client/sw.js`, `test/states.test.mjs` |
-| 디자인과 휴대폰 화면 | 모든 화면, `docs/screens.png` | `DESIGN.md`, `src/client/style.css`, 화면마다 HTML에 넣는 `src/lib/style.mjs`, 잰 값은 `docs/phone.md` |
+| 디자인과 휴대폰 화면 | 모든 화면, `docs/screens.png` | `DESIGN.md`, 그림의 원본 `art/`, `src/client/style.css`, 화면마다 HTML에 넣는 `src/lib/style.mjs`, 잰 값은 `docs/phone.md` |
 | 바로 쓰고 다시 오는 것 | `/`에서 동네를 적고 열기, 담아 둔 수첩 이어 쓰기, 새 주 알림 | `src/client/find.js`, `src/client/app.js`의 `resume` |
 | AI가 말하지 않은 것을 사람이 채우는 것 | `/`의 수첩 한 장, `/notebook/`의 "가서"와 "견주기" | `src/client/app.js`의 `tryit`과 `board`, `src/lib/questions.mjs` |
 | 매주 스스로 갱신하는 것 | 화면마다 측정 주 | `.github/workflows/site.yml`, `tools/rehearse.mjs` |
@@ -126,6 +126,7 @@ GENRANK_API_KEY=... npm run refresh
 ## 만든 도구와 라이선스
 
 - 코드는 [MIT](LICENSE).
-- AI 도구: Claude Code(Anthropic). 코드, 시험, 화면 글의 초안, 그림(SVG), 문서를 만드는 데 썼습니다. 무엇을 만들지와 지킬 것은 사람이 정했습니다. 서비스가 도는 동안에는 AI를 부르지 않습니다.
+- AI 도구: Claude Code(Anthropic). 코드, 시험, 화면 글의 초안, 그림을 뽑는 장면 코드(Blender 파이썬), 문서를 만드는 데 썼습니다. 그림을 그려 주는 AI는 쓰지 않았습니다. 무엇을 만들지와 지킬 것은 사람이 정했습니다. 서비스가 도는 동안에는 AI를 부르지 않습니다.
 - 글꼴: [IBM Plex Sans KR](https://github.com/IBM/plex), [나눔손글씨 펜](https://hangeul.naver.com/font). SIL Open Font License 1.1. 공유 그림을 그리는 글꼴 파일은 `assets/og-fonts/`에 라이선스와 함께 있습니다.
+- 그림: 식탁, 등불, 수첩, 찻잔은 모두 [`art/`](art)의 코드로 만든 장면을 Blender로 뽑은 것입니다. 남의 사진이나 모형은 없습니다.
 - 라이브러리: [@resvg/resvg-js](https://github.com/yisibl/resvg-js)(공유 그림, MPL-2.0), [Fontsource](https://fontsource.org).

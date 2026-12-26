@@ -15,6 +15,7 @@
 | `src/pages/`, `src/client/` | 화면 HTML, 스타일, 브라우저에서 도는 코드 |
 | `src/build.mjs`, `src/og.mjs` | 정적 사이트와 공유 그림 짓기 |
 | `scripts/` | 갱신(`refresh`), 원문에서 다시 줄이기(`derive-cache`), 검사(`check-site`), 미리 보기(`serve`) |
+| `art/` | 그림의 원본(Blender 장면 코드). 쓰는 법은 `art/README.md`. 뽑은 것은 `src/art/`에 있고 손으로 고치지 않는다 |
 | `weeks/` | 줄인 자료. 손으로 고치지 않는다 |
 | `test/` | `npm test` |
 | `tools/` | 매주 갱신 미리 돌려 보기(`rehearse`), 폰 폭에서 재기와 화면 그림(`phone`), 시연 영상 만들기(`demo`) |
