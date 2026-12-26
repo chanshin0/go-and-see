@@ -137,7 +137,7 @@ def window(cx, z0, w, h, y, time, drop=1.6):
     for p, s in (((cx - w / 2, y - .02, z0 + h / 2), (t, .3, h + t)), ((cx + w / 2, y - .02, z0 + h / 2), (t, .3, h + t)), ((cx, y - .02, z0 + h), (w + t, .3, t)), ((cx, y + .12, z0 + h / 2), (t, .14, h)), ((cx, y - .1, z0), (w + .5, .62, .12))): box(p, s, f, .015)
     for i in (1, 2): box((cx, y + .14, z0 + h * i / 3), (w, .07, .06), f, .01)
     for i in (1, 3): box((cx - w / 2 + w * i / 4, y + .14, z0 + h / 2), (.06, .07, h), f, .01)
-    S = {'night': ([(0, '#1B3440'), (.45, '#10232F'), (1, '#070F17')], .16, ('#0C1B22', '#09151B', '#060F14')),
+    S = {'night': ([(0, '#3C5A6A'), (.32, '#2A4656'), (1, '#0E1C26')], .9, ('#0C1B22', '#09151B', '#060F14')),
          'dawn': ([(0, '#F0B48C'), (.3, '#E0A89A'), (.55, '#93A0B4'), (1, '#4E6480')], 1.0, ('#6F7F93', '#4C5F70', '#33454F')),
          'morning': ([(0, '#FFF3D6'), (.35, '#EAF0E4'), (1, '#A8CBD8')], 3.0, ('#C4D3C6', '#93B09A', '#5F8468')),
          'dusk': ([(0, '#FFC27A'), (.35, '#EFA077'), (.7, '#A88A96'), (1, '#61688A')], 1.3, ('#A9837E', '#77646B', '#4B4A55'))}[time]
@@ -146,12 +146,12 @@ def window(cx, z0, w, h, y, time, drop=1.6):
     for i, (c, yy, hh) in enumerate(zip(S[2], (34, 28, 22), (1.6, -.6, -2.6))):
         ph = random.random() * 9; surf(lambda u, v, yy=yy, hh=hh, ph=ph: ((u - .5) * 70 + cx, yy, -9 + v * (9 + hh + 1.5 * math.sin(u * 11 + ph) + .7 * math.sin(u * 27 + ph * 2))), glow(c, S[1]), 160, 1)
     if time == 'night':
-        dark = glow('#0A1319', .16); warm = [glow(c, .75) for c in ('#FFC77A', '#FFD9A0', '#F2B25E')] # 멀리 선 아파트 몇 채와 아직 켜진 창
-        for bx, bw, top_z in ((cx - 7.6, 2.6, 2.4), (cx - 4.2, 3.0, 1.3), (cx - .2, 2.5, 2.9), (cx + 3.2, 3.2, 1.7)):
+        dark = glow('#0D181F', .3); warm = [glow(c, .75) for c in ('#FFC77A', '#FFD9A0', '#F2B25E')] # 멀리 선 아파트 몇 채와 아직 켜진 창
+        for bx, bw, top_z in ((cx - 6.6, 2.4, 1.6), (cx - 3.6, 2.8, .8), (cx - .2, 2.3, 1.9), (cx + 2.9, 2.8, 1.1)):
             surf(lambda u, v: (bx + (u - .5) * bw, 30, -9 + v * (9 + top_z)), dark, 1, 1)
             for i in range(4):
                 for j in range(9):
-                    if random.random() < .24: surf(lambda u, v: (bx + (i - 1.5) * bw / 4.6 + (u - .5) * .26, 29.9, top_z - .55 - j * .62 + (v - .5) * .22), random.choice(warm), 1, 1)
+                    if random.random() < .3: surf(lambda u, v: (bx + (i - 1.5) * bw / 4.6 + (u - .5) * .26, 29.9, top_z - .55 - j * .62 + (v - .5) * .22), random.choice(warm), 1, 1)
     cu = linen(); x0 = cx - w / 2 - .5
     surf(lambda u, v: (x0 + u * 1.5 * (1 - .22 * math.sin(v * 3.1)), y - .28 + .1 * math.sin(u * 30 + .4 * math.sin(v * 4)) + .03 * math.sin(u * 71), z0 - drop + v * (h + .7 + drop)), cu, 200, 30)
 
