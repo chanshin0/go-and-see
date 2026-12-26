@@ -13,22 +13,23 @@ const { regions } = readAll();
 const r = regions.find((x) => x.slug === 'gg-guri') || regions[0];
 const [stageW, stageH] = [1140, 1400];
 const frame = (i, src) => `<div class="p" style="left:${30 + (i % 3) * 365}px;top:${30 + Math.floor(i / 3) * 690}px"><iframe id="s${i}" src="${src}"></iframe></div>`;
-const { net, server, origin } = await site({ pages: { '/stage6': `<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#E9EDE1}.p{position:absolute;width:350px;height:660px;display:flex;justify-content:center}iframe{width:375px;height:812px;border:0;transform:scale(.8);transform-origin:50% 0;flex:none;box-shadow:0 0 0 12px #1E2A28;border-radius:14px}</style>${[0, 1, 2, 3, 4, 5].map((i) => frame(i, 'about:blank')).join('')}` } });
+const { net, server, origin } = await site({ pages: { '/stage6': `<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#E4D9C2}.p{position:absolute;width:350px;height:660px;display:flex;justify-content:center}iframe{width:375px;height:812px;border:0;transform:scale(.8);transform-origin:50% 0;flex:none;box-shadow:0 0 0 10px #22302D;border-radius:14px}</style>${[0, 1, 2, 3, 4, 5].map((i) => frame(i, 'about:blank')).join('')}` } });
 const { open } = await chrome();
 const home = `${origin}${BASE}/`;
 
 // 화면 안에서 재는 것
 const MEASURE = `(() => {
-  const seen = (e) => { const b = e.getBoundingClientRect(); const s = getComputedStyle(e); return b.width > 0 && b.height > 0 && s.visibility !== 'hidden' && !e.closest('[hidden],.vh,.skip'); };
+  const seen = (e) => { const b = e.getBoundingClientRect(); const s = getComputedStyle(e); return b.width > 0 && b.height > 0 && s.visibility !== 'hidden' && e.checkVisibility() && !e.closest('[hidden],.vh,.skip'); };
   const rgb = (c) => { const m = c.match(/[\\d.]+/g).map(Number); return { r: m[0], g: m[1], b: m[2], a: m[3] ?? 1 }; };
   const lum = ({ r, g, b }) => { const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
-  const back = (e) => { for (let x = e; x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c.a > .99) return c; const g = getComputedStyle(x).backgroundImage.match(/rgb[^)]*\\)/g); /* 첫 화면의 바탕은 위가 밤빛, 아래가 종이색이다 */ if (g) return rgb(e.getBoundingClientRect().top + scrollY < 384 ? g[0] : g.at(-1)); } return { r: 255, g: 255, b: 255 }; };
+  const back = (e) => { for (let x = e; x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c.a > .99) return c; const g = getComputedStyle(x).backgroundImage.match(/rgb[^)]*\\)/g); /* 수첩의 바탕은 위가 그 자리의 빛, 아래가 종이빛이다 */ if (g) return rgb(e.getBoundingClientRect().top + scrollY < 384 ? g[0] : g.at(-1)); } return { r: 255, g: 255, b: 255 }; };
   const fonts = []; const pale = [];
   const it = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (it.nextNode()) {
     const n = it.currentNode; const e = n.parentElement;
     if (!n.data.trim() || !seen(e) || e.closest('script,style,svg,option')) continue;
     const s = getComputedStyle(e); const px = parseFloat(s.fontSize); fonts.push(px);
+    if (e.closest('.hero h1,.home .top')) continue; // 그림 위의 글은 아래 onArt가 그림의 실제 색으로 잰다
     const a = lum(rgb(s.color)); const b = lum(back(e)); const c = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
     if (!e.closest(':disabled')) pale.push([Math.round(c * 100) / 100, n.data.trim().slice(0, 16)]);
   }
@@ -43,6 +44,24 @@ const MEASURE = `(() => {
   pale.sort((a, b) => a[0] - b[0]);
   return { over: document.documentElement.scrollWidth - innerWidth, font: Math.min(...fonts), pale: pale[0], small, taps, inline };
 })()`;
+
+// 그림 위에 놓인 글: 글만 감추고 화면을 찍어, 글자가 놓인 자리에서 글자색에 가장 가까운 2%의 바탕과 견준다
+const ART_TEXT = '.hero h1, .home .top a';
+async function onArt(p) {
+  const at = await p.js(`[...document.querySelectorAll('${ART_TEXT}')].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return { c: getComputedStyle(e).color, t: e.textContent.trim().slice(0, 16), r: [...r.getClientRects()].map((b) => [b.left, b.top, b.width, b.height].map(Math.round)).filter((b) => b[2] > 2) }; })`);
+  if (!at.length) return null;
+  await p.js(`document.querySelectorAll('${ART_TEXT}').forEach((e) => { e.style.opacity = 0; })`); await wait(120);
+  const png = (await p.shot()).toString('base64');
+  await p.js(`document.querySelectorAll('${ART_TEXT}').forEach((e) => { e.style.opacity = ''; })`);
+  return p.js(`(async () => {
+    const im = new Image(); im.src = 'data:image/png;base64,${png}'; await im.decode();
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    const lum = (r, g, b) => { const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+    return ${JSON.stringify(at)}.map((e) => { const a = lum(...e.c.match(/[\\d.]+/g).map(Number)); const all = [];
+      for (const [l, t, w, h] of e.r) { const d = x.getImageData(Math.max(0, l), Math.max(0, t), w, h).data; for (let i = 0; i < d.length; i += 4) { const b = lum(d[i], d[i + 1], d[i + 2]); all.push((Math.max(a, b) + .05) / (Math.min(a, b) + .05)); } }
+      all.sort((m, n) => m - n); return [Math.round(all[Math.floor(all.length * .02)] * 100) / 100, e.t]; }).sort((m, n) => m[0] - n[0])[0];
+  })()`);
+}
 
 // HTML 안에 골라 넣은 꾸밈에서 빠진 것이 없는가: 정본(style.css)의 선택자 가운데 이 화면에 맞는 요소가 있는데 HTML에는 없는 것
 const MISSING = `(() => {
@@ -73,7 +92,12 @@ for (const w of WIDTHS) {
   await p.size(w, HEIGHT[w]);
   for (const [name, to] of VIEWS) {
     await to(); await wait(250);
-    const m = await p.js(MEASURE); await look();
+    const m = await p.js(MEASURE);
+    // 접어 둔 칸은 보이지 않으므로 빼고 잰 뒤, 모두 펼쳐 글의 대비와 누르는 자리를 한 번 더 잰다
+    const folds = "[...document.querySelectorAll('details')].filter((d) => !d.open)"; await p.js(`window.__f = ${folds}; __f.forEach((d) => { d.open = true; }); 1`); await wait(150);
+    const u = await p.js(MEASURE); await p.js("__f.forEach((d) => { d.open = false; }); 1"); await wait(150);
+    if (u.pale[0] < m.pale[0]) m.pale = u.pale; if (u.over > m.over) m.over = u.over; if (u.small.length > m.small.length) m.small = u.small; m.font = Math.min(m.font, u.font); m.taps = u.taps; m.inline = u.inline;
+    const o = name === '첫 화면' ? await onArt(p) : null; if (o && o[0] < m.pale[0]) m.pale = o; await look();
     rows.push({ w, name, ...m });
     if (m.over > 0) fails.push(`${w} ${name}: 가로로 ${m.over}px 넘침`);
     if (m.font < 14) fails.push(`${w} ${name}: 글자 ${m.font}px`);
@@ -127,7 +151,8 @@ await p.send('Network.emulateNetworkConditions', { offline: false, latency: 0, d
 for (const [when, n, wrote] of [['가기 전', 1, true], ['가는 날', 0, true], ['다녀온 뒤, 아직 안 적음', -1, false], ['다녀온 뒤, 적음', -1, true]]) {
   await p.js(`(() => { const s = JSON.parse(localStorage['go-and-see:v1']); s.picks.forEach((x) => { x.date = '${day(n)}'; }); ${wrote ? '' : 's.bak = [s.marks, s.text]; s.marks = {}; s.text = {};'} ${wrote ? 'if (s.bak) { [s.marks, s.text] = s.bak; delete s.bak; }' : ''} localStorage['go-and-see:v1'] = JSON.stringify(s); })()`);
   await p.go(home);
-  await look();
+  await look(); await wait(500);
+  const o = await onArt(p); if (o[0] < 4.5) fails.push(`${when} 첫 화면의 그림 위 글: 대비 ${o[0]} "${o[1]}"`);
   live.push([`${when} 첫 화면을 엶`, '바로', (await p.js(`document.querySelector('[data-resume]').textContent`)).replace(/[가-힣]+(요양)?병원/, '○○병원')]);
 }
 await p.js(`(() => { const s = JSON.parse(localStorage['go-and-see:v1']); s.seen = { '${r.slug}': { w: '${r.weeks.at(-2) || '2000-01-02'}' } }; localStorage['go-and-see:v1'] = JSON.stringify(s); })()`);
@@ -139,7 +164,7 @@ const md = `# 폰과 큰 화면에서 잰 것
 
 \`npm run build && npm run phone\`이 지은 사이트를 Chrome에서 열어 재고 이 파일을 씁니다(\`tools/phone.mjs\`). 손으로 고치지 않습니다. 실제 휴대폰이 아니라 창의 폭을 바꿔 잰 것입니다. 잰 날: ${day(0)}
 
-기준: 가로 넘침 0, 가장 작은 글자 14px 이상, 글자와 바탕의 대비 4.5 이상, 누르는 자리 높이 44px 이상. 문장 속 링크는 누르는 자리에 넣지 않고 따로 셉니다.
+기준: 가로 넘침 0, 가장 작은 글자 14px 이상, 글자와 바탕의 대비 4.5 이상, 누르는 자리 높이 44px 이상. 문장 속 링크는 누르는 자리에 넣지 않고 따로 셉니다. 그림 위에 놓인 글은 글만 감추고 찍은 화면에서, 글자가 놓인 자리의 실제 색으로 대비를 잽니다.
 
 | 폭 | 화면 | 가로 넘침 | 가장 작은 글자 | 가장 낮은 대비 | 44px보다 낮은 누르는 자리 | 문장 속 링크 |
 |---|---|---|---|---|---|---|
@@ -173,7 +198,7 @@ fs.mkdirSync(path.join(ROOT, 'docs'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'docs/phone.md'), md);
 
 // 화면 여섯 장. 병원 이름과 전화번호는 흐리게, 적은 말은 보여 주려고 꾸민 것이다
-const s = await open(`${origin}/stage6`, { width: stageW, height: stageH });
+const s = await open(`${origin}/stage6`, { width: stageW, height: stageH, scale: 1.5 });
 await p.js(`(() => { const s = JSON.parse(localStorage['go-and-see:v1']); s.picks.forEach((x) => { x.date = '${day(1)}'; }); s.seen = {}; localStorage['go-and-see:v1'] = JSON.stringify(s); })()`); // 같은 브라우저라 수첩을 함께 본다
 const F = (i) => `document.getElementById('s${i}')`;
 const put = async (i, src, then = '') => { await s.js(`new Promise((ok) => { ${F(i)}.onload = ok; ${F(i)}.src = '${src}'; })`); await wait(700); if (then) { await s.js(`(() => { const w = ${F(i)}.contentWindow; const d = w.document; ${then} })()`); await wait(900); } };

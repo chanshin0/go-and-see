@@ -22,16 +22,16 @@ html,body{margin:0;height:100%;overflow:hidden}body{width:1920px;height:1080px;p
 #cap{position:absolute;left:128px;top:300px;width:490px;transition:opacity .3s}
 #cap h1{font-size:50px;line-height:1.32;letter-spacing:-.03em;margin:0}#cap p{font-size:29px;line-height:1.6;color:#3F4D4A;margin:26px 0 0}
 #phone{box-sizing:content-box;position:absolute;left:${(1920 - PW * Z) / 2 - 14}px;top:16px;width:${PW * Z}px;height:${PH * Z + 34}px;border:14px solid #1E2A28;border-radius:44px;background:#1E2A28;overflow:hidden}
-#bar{height:34px;color:#EEF2E8;font-size:20px;line-height:30px;padding:0 24px;display:flex;justify-content:space-between}
-#f{border:0;width:${PW}px;height:${PH}px;transform:scale(${Z});transform-origin:0 0;background:#F3F5EC;display:block}
-#side{position:absolute;right:96px;top:330px;width:440px;font-size:27px;line-height:1.6;color:#3F4D4A;transition:opacity .3s}#side b{display:block;font-family:"Nanum Pen Script";font-weight:400;font-size:52px;line-height:1.25;color:#B0341F}
-#dot{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#B0341F55;border:3px solid #B0341F;opacity:0;transition:left .45s ease,top .45s ease,opacity .2s,transform .16s;z-index:9;pointer-events:none}
+#bar{height:34px;color:#F8EFDC;font-size:20px;line-height:30px;padding:0 24px;display:flex;justify-content:space-between}
+#f{border:0;width:${PW}px;height:${PH}px;transform:scale(${Z});transform-origin:0 0;background:#F3ECDC;display:block}
+#side{position:absolute;right:96px;top:330px;width:440px;font-size:27px;line-height:1.6;color:#3F4D4A;transition:opacity .3s}#side b{display:block;font-family:"Nanum Pen Script";font-weight:400;font-size:52px;line-height:1.25;color:#A8210F}
+#dot{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#A8210F55;border:3px solid #A8210F;opacity:0;transition:left .45s ease,top .45s ease,opacity .2s,transform .16s;z-index:9;pointer-events:none}
 #paper{position:absolute;inset:0;background:#E9EDE1;opacity:0;pointer-events:none;transition:opacity .4s;z-index:5}#paper img{position:absolute;top:100px;height:880px;background:#fff;box-shadow:0 10px 40px #0003}
 #paper img:first-child{left:634px}#paper img:last-child{left:1278px}#paper.on~#phone{opacity:0}
 #cap,#line{z-index:6}
 /* 화면이 멎으면 Chrome이 마지막 장면을 보내지 않는다. 바탕색 점 하나를 깜박여 계속 받는다 */
-#tick{position:absolute;right:0;bottom:0;width:2px;height:2px;z-index:11;animation:tick .1s steps(2) infinite}@keyframes tick{from{background:#1A2C2F}to{background:#16282B}}
-#end{position:absolute;inset:0;background:#16282B;color:#EEF2E8;opacity:0;transition:opacity .6s;z-index:10;padding:120px 220px;pointer-events:none;box-sizing:border-box}#end h1{font-size:84px;margin:0 0 14px}#end .u{font-size:38px;color:#F5D680;margin:0 0 50px}#end p{font-size:31px;line-height:1.6;margin:14px 0;color:#D5DED6}#end strong{color:#fff}
+#tick{position:absolute;right:0;bottom:0;width:2px;height:2px;z-index:11;animation:tick .1s steps(2) infinite}@keyframes tick{from{background:#1A2C2F}to{background:#23292A}}
+#end{position:absolute;inset:0;background:#23292A;color:#F8EFDC;opacity:0;transition:opacity .6s;z-index:10;padding:120px 220px;pointer-events:none;box-sizing:border-box}#end h1{font-size:84px;margin:0 0 14px}#end .u{font-size:38px;color:#F5D680;margin:0 0 50px}#end p{font-size:31px;line-height:1.6;margin:14px 0;color:#D5DED6}#end strong{color:#fff}
 </style><body class="paper"><div id="tick"></div><div id="line"></div><div id="cap"></div><div id="side"></div><div id="paper"></div>
 <div id="phone"><div id="bar"><span>오후 9:40</span><span id="net">LTE</span></div><iframe id="f" src="${BASE}/"></iframe></div><div id="dot"></div><div id="end"></div></body></html>`;
 
