@@ -11,6 +11,7 @@
   // 수첩의 네 자리, 자리마다의 그림과 빛
   const TABS = [['tonight', '전화'], ['visit', '가서'], ['after', '다녀와서'], ['sum', '견주기']];
   const THING = { tonight: 'call', visit: 'visit', after: 'after', sum: 'sum' };
+  const NEXT = { tonight: ['visit', '가서 볼 것 펴기'], visit: ['after', '다녀와서 적기'], after: ['sum', '적어 온 것 나란히 보기'] };
   const LIGHT = { tonight: 'night', visit: 'day', after: 'dusk', sum: 'day' };
 
   // ── 기억: 이 기기 안에만 둔다 ─────────────────────────────
@@ -340,7 +341,7 @@
 <div class="tabs"><div class="tabs-in"><div class="when-tabs" role="tablist" aria-label="언제">${TABS.map(([k, w]) => `<button type="button" role="tab" id="tab-${k}" data-tab="${k}" aria-controls="panel">${w}</button>`).join('')}</div>
 <div class="place-tabs" role="group" aria-label="어느 곳">${store.picks.length > 1 ? store.picks.map((p) => `<button type="button" data-cur="${esc(p.id)}" aria-label="${esc(p.name)}">${esc(shortName(p.name))}</button>`).join('') : ''}</div></div></div>
 <div id="panel" role="tabpanel"><div data-leaves></div><section class="sum" data-sum></section></div>
-<div class="acts-nb"><button type="button" class="btn line" data-print-all>수첩 모두 인쇄</button><button type="button" class="btn line" data-send-link>다른 휴대폰으로 보내기</button></div>`;
+<div class="acts-nb"><button type="button" class="btn" data-go-next></button><button type="button" class="plainbtn" data-print-all>수첩 모두 인쇄</button><button type="button" class="plainbtn" data-send-link>다른 휴대폰으로 보내기</button></div>`;
       $('.sched', filled).addEventListener('toggle', (ev) => sessionStorage.setItem('sched', ev.target.open ? '1' : '0'));
       const leaves = $('[data-leaves]', filled);
       for (const p of store.picks) {
@@ -363,6 +364,7 @@
         $$('[data-cur]', filled).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cur === cur)));
         $('.place-tabs', filled).hidden = part === 'sum' || store.picks.length < 2;
         $$('[data-leaf]', leaves).forEach((l) => { l.hidden = part === 'sum' || l.dataset.id !== cur; $$('[data-part]', l).forEach((s) => { s.hidden = s.dataset.part !== part; }); $$('textarea', l).forEach((t) => { if (t.value && t.offsetParent) grow(t); }); });
+        const go = $('[data-go-next]', filled); go.hidden = part === 'sum'; go.textContent = NEXT[part]?.[1] || '';
         const sum = $('[data-sum]', filled); sum.hidden = part !== 'sum';
         if (part === 'sum') board(sum);
         sessionStorage.setItem('part', part); sessionStorage.setItem('cur', cur);
@@ -380,6 +382,10 @@
         $('[data-cal]', li).addEventListener('click', () => calendar(p));
         $('[data-remove]', li).addEventListener('click', () => { remove(p.id); draw(); toast(`${p.name}: 수첩에서 뺐습니다. 적은 것은 남아 있어, 다시 담으면 돌아옵니다.`); });
       });
+      $('[data-go-next]', filled).addEventListener('click', () => { part = NEXT[part][0]; show(); toTabs(); });
+      // 탭이 위에 붙으면 뒤를 종이로 막는다
+      const stick = () => { const t = $('.tabs', filled); t.classList.toggle('stuck', t.getBoundingClientRect().top <= 0 && window.scrollY > 0); };
+      window.onscroll = stick; stick();
       $('[data-print-all]', filled).addEventListener('click', () => window.print());
       $('[data-send-link]', filled).addEventListener('click', sendLink);
       show();
@@ -434,13 +440,13 @@
     const keys = new Map();
     for (const items of all.values()) for (const i of items) if (!keys.has(i.k)) keys.set(i.k, i.s);
     const side = ps.length > 1 && any;
-    const cmp = [...keys].filter(([k]) => k !== 'a-scene').map(([k, s]) => `<li><h4>${esc(s)}</h4><ul class="tally">${ps.map((p) => { const x = all.get(p.id).find((i) => i.k === k); return `<li><span class="vh">${esc(p.name)}</span>${x ? '' : '<small>적지 않음</small>'}${x?.m ? SVG[x.m] : ''}${x?.t ? `<p class="hand">${esc(x.t)}</p>` : ''}</li>`; }).join('')}</ul></li>`).join('');
+    const cmp = [...keys].filter(([k]) => k !== 'a-scene').map(([k, s]) => `<li><h4>${esc(s)}</h4><ul class="tally">${ps.map((p) => { const x = all.get(p.id).find((i) => i.k === k); return `<li><span class="vh">${esc(p.name)}</span><b aria-hidden="true">${esc(shortName(p.name))}</b>${x ? '' : '<small>적지 않음</small>'}${x?.m ? SVG[x.m] : ''}${x?.t ? `<p class="hand">${esc(x.t)}</p>` : ''}</li>`; }).join('')}</ul></li>`).join('');
     const named = (p) => { const t = document.createElement('template'); t.innerHTML = store.html[p.id] || ''; return $('.named', t.content)?.textContent || ''; };
     el.innerHTML = `<div class="sum-head"><h2>${any ? '내가 보고 온 것' : '아직 적은 것이 없습니다'}</h2>
 <p class="lead">${any ? `${ps.length > 1 ? '마음이 가는 차례로 옮겨 보세요. 이 차례는 점수가 아니라 내 마음입니다.' : '한 곳을 더 담으면 나란히 놓고 볼 수 있습니다.'}` : '“가서”에서 표시하거나 적으면, 여기에 나란히 놓입니다.'}</p></div>
 ${any ? `<ol class="board">${ps.map((p, i) => card(p, all.get(p.id), i, ps.length, side)).join('')}</ol>
-${side && cmp ? `<div class="cmp-wrap" style="--n:${ps.length}"><h3>하나씩 나란히</h3><ul class="cmp-names" aria-hidden="true">${ps.map((p) => `<li>${esc(shortName(p.name))}</li>`).join('')}</ul><ol class="cmp">${cmp}</ol></div>` : ''}
-<div class="none-print"><button type="button" class="btn" data-send>형제에게 보내기</button> <button type="button" class="btn line" data-print-sum>이 장 인쇄</button></div>` : ''}
+${side && cmp ? `<div class="cmp-wrap n${ps.length}" style="--n:${ps.length}"><h3>하나씩 나란히</h3><ul class="cmp-names" aria-hidden="true">${ps.map((p) => `<li>${esc(shortName(p.name))}</li>`).join('')}</ul><ol class="cmp">${cmp}</ol></div>` : ''}
+<div class="none-print"><button type="button" class="btn" data-send>형제에게 보내기</button> <button type="button" class="plainbtn" data-print-sum>이 장 인쇄</button></div>` : ''}
 <div class="below"><p><strong>AI가 한 말은 여기로 내렸습니다</strong></p>${ps.map((p) => `<p>${esc(p.name)}: ${esc(named(p))}</p>`).join('')}<p>이름이 많이 나온 것은 좋은 병원이라는 뜻이 아닙니다. 출처: GenRank.com${[...new Map(ps.filter((p) => p.ask).map((p) => [p.ask, p])).values()].map((p) => `, <a href="${esc(p.ask)}" rel="noopener">“${esc(p.asked)}”에 AI들이 한 답</a>`).join('')}</p></div>`;
     $$('[data-move]', el).forEach((b) => b.addEventListener('click', () => {
       const ids = ps.map((p) => p.id); const i = ids.indexOf(b.dataset.id); const j = i + Number(b.dataset.move);

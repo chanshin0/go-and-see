@@ -152,7 +152,7 @@ export function aboutPage(ctx) {
   return page({
     ...ctx, path: '/about/', cls: 'plain', og: 'og/about.png',
     title: '만든 사람', desc: '깊은 산속 명상치유센터에서 AI 일을 하는 사람이 만들었습니다. 찾아보는 일은 AI가 하고, 사람은 가서 서로를 보기를 바랍니다.',
-    body: `<div class="wrap read"><div class="head">${thing(ctx.base, 'tea')}<h1>만든 사람</h1></div>
+    body: `<div class="wrap read"><h1>만든 사람</h1>
 <p class="lead big">저는 깊은 산속에 있는 명상치유센터에서 AI 일을 합니다. 찾아보는 일은 AI가 맡고, 사람은 가서 서로를 볼 수 있어야 한다고 믿습니다.</p>
 <p>그래서 이 수첩은 어디가 좋은지 답하지 않습니다. AI들이 한 말을 모아 물음으로 바꾸고, 보는 일과 정하는 일은 가시는 분께 돌려 드립니다.</p>
 <h2>함께 쓴 것</h2><ul><li>자료: ${out('https://www.genrank.com/ko-kr', 'GenRank.com')}의 API</li>

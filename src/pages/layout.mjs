@@ -79,7 +79,7 @@ ${body.replace(/”(?=(에|라고|이라고|라는|이라는)[^가-힣]|(에|라
 </main>
 <footer class="foot">
 <p>출처: GenRank.com. AI가 이름을 댄 것은 그 병원이 좋다는 뜻이 아닙니다. 이 수첩은 어느 병원도 추천하지 않으며, 의학적 조언이 아닙니다.</p>
-<p class="foot-links"><a href="${base}/how/">어떻게 세었나</a><a href="${base}/difference/">요양병원과 요양원</a><a href="${base}/found/">AI의 답을 세어 보니</a><a href="${base}/about/">만든 사람</a>${out(ISSUES, '고칠 것, 빼 달라는 말씀')}</p>
+<p class="foot-links"><a href="${base}/how/">어떻게 세었나</a><a href="${base}/found/">AI의 답을 세어 보니</a><a href="${base}/about/">만든 사람</a><a href="${base}/difference/">요양병원과 요양원</a>${out(ISSUES, '고칠 것, 빼 달라는 말씀')}</p>
 </footer>
 ${scripts.map((s) => `<script src="${base}/${s}" defer></script>`).join('\n')}
 </body>
