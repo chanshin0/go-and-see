@@ -193,6 +193,7 @@
     const links = $$('[data-find]'); const none = $('[data-none]'); const near = $('[data-hits]');
     const table = JSON.parse($('[data-unmeasured]')?.textContent || '{}');
     const items = links.map((a) => ({ words: a.dataset.find.split('|'), group: a.dataset.in }));
+    const quick = near.innerHTML; // 칸이 비었을 때 바로 여는 곳
     let hits = [];
     const run = () => {
       const q = $('#q').value.trim();
@@ -202,7 +203,7 @@
       links.forEach((a, i) => { a.hidden = !show.has(i); });
       $$('[data-group]').forEach((g) => { g.hidden = !$$('a', g).some((a) => !a.hidden); });
       // 맞는 지역은 칸 바로 아래에도 놓는다. 아래 목록까지 내려가지 않아도 된다
-      near.innerHTML = hits.slice(0, 8).map((a) => `<a href="${a.getAttribute('href')}">${esc(a.textContent)}</a>`).join('');
+      near.innerHTML = !q ? quick : hits.slice(0, 8).map((a) => `<a href="${a.getAttribute('href')}">${esc(a.textContent)}</a>`).join('');
       const say = SAY.find(f, q, hits.map((a) => a.textContent).join(', '));
       none.hidden = !say;
       none.innerHTML = say && `${esc(say)} 병원 이름을 이미 아신다면 <a href="${BASE}/notebook/#blank">빈 수첩</a>도 있습니다.`;

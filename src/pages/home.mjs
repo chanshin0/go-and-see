@@ -7,6 +7,7 @@ import { LOOK } from '../lib/questions.mjs';
 import { DISTRICTS, WARDS, SIDO_LONG } from '../lib/districts.mjs';
 
 const ORDER = ['서울특별시', '경기도', '인천광역시', '강원특별자치도', '대전광역시', '세종특별자치시', '충청북도', '충청남도', '광주광역시', '전북특별자치도', '전라남도', '대구광역시', '경상북도', '부산광역시', '울산광역시', '경상남도', '제주특별자치도'];
+const QUICK = ['강남', '인천', '대전', '대구', '부산'];
 const shortGroup = { 충청북도: '충북', 충청남도: '충남', 전북특별자치도: '전북', 전라남도: '전남', 경상북도: '경북', 경상남도: '경남' };
 const groupName = (g) => shortGroup[g] || g.replace(/(특별자치도|특별자치시|특별시|광역시|도)$/, '');
 
@@ -63,11 +64,13 @@ export function homePage(ctx) {
     const whole = (r) => (r.name === g ? 0 : 1);
     return `<div class="grp${rs.length === 1 ? ' one' : ''}" data-group><h3>${e(groupName(g))}</h3><p>${rs.sort((a, b) => whole(a) - whole(b) || a.short.localeCompare(b.short, 'ko')).map((r) => `<a href="${base}/r/${r.slug}/" data-find="${e([...new Set([r.short, r.name, ...r.name.split(' '), ...r.aliases])].join('|'))}" data-in="${e(groupName(g))}" data-slug="${r.slug}" data-week="${r.weeks.at(-1) || ''}" data-new="${ctx.fresh.get(r.slug) || 0}">${e(r.short)}${r.name === g && rs.length > 1 ? ' 전체' : ''}</a>`).join('')}</p></div>`;
   }).join('');
+  // 글을 치지 않고 바로 여는 곳. 사람이 많은 도시를 북에서 남으로 놓고, 자료가 있는 곳만 보인다
+  const quick = QUICK.map((s) => regions.find((r) => r.short === s)).filter(Boolean).map((r) => `<a href="${base}/r/${r.slug}/">${e(r.short)}</a>`).join('');
   const turn = examples[1];
   const body = `<section class="hero">${scene(base)}<div class="hero-in"><h1>내일 요양병원에<br>가 보시나요?</h1>
 <div class="slip"><p class="hero-lead">AI가 한 말을 <strong>전화로 물을 것</strong>과 <strong>가서 볼 것</strong>으로 바꾼 수첩을 만들어 드립니다.</p>
 <p class="resume" data-resume hidden></p><p class="news" data-news hidden></p>
-<form class="search" data-search role="search" action="#where"><label for="q">어느 지역으로 가시나요?</label><div class="q-row"><input id="q" type="search" autocomplete="off" enterkeyhint="go" placeholder="예: 분당, 달서구"><button type="submit" class="btn">열기</button></div><p class="hits" data-hits></p><p class="found-none" data-none role="status" hidden></p></form>
+<form class="search" data-search role="search" action="#where"><label for="q">어느 지역으로 가시나요?</label><div class="q-row"><input id="q" type="search" autocomplete="off" enterkeyhint="go" placeholder="예: 분당, 달서구"><button type="submit" class="btn">열기</button></div><p class="hits" data-hits>${quick}</p><p class="found-none" data-none role="status" hidden></p></form>
 </div></div></section>
 <section class="lesson"><div class="wrap wide">${sheet(ctx)}${told(ctx)}</div></section>
 <section class="where-to" aria-labelledby="where"><div class="wrap">

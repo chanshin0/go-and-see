@@ -99,7 +99,7 @@ img,picture{display:block}img{max-width:100%;height:auto}
 .search input::placeholder{color:#69716B;opacity:1;font-size:var(--t2)}
 .q-row{display:flex;gap:.5rem}.q-row input{flex:1;min-width:0}.q-row .btn{flex:none}
 .hits{display:flex;flex-wrap:wrap;gap:0 1.1rem}.hits:empty{display:none}
-.hits a{display:inline-flex;align-items:center;min-height:48px;font-weight:600;font-size:var(--t3)}
+.hits a{display:inline-flex;align-items:center;min-height:48px;font-weight:600;font-size:var(--t2)}
 .found-none{padding-top:.5rem}
 .keep{color:var(--soft);font-size:var(--t1)}
 /* 다시 온 분에게는 가는 날의 아침, 다녀온 날의 저녁 빛을 보인다 */

@@ -1,4 +1,4 @@
-// 이 기기의 Chrome을 띄워 말을 건다(CDP). 바깥 꾸러미를 쓰지 않는다. demo.mjs와 phone.mjs가 함께 쓴다.
+// 이 기기의 Chrome을 띄워 말을 건다(CDP). 바깥 꾸러미를 쓰지 않는다. phone.mjs가 쓴다.
 // Chrome이 다른 곳에 있으면 CHROME=... 로 알려 준다.
 import fs from 'node:fs';
 import http from 'node:http';

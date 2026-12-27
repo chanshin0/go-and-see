@@ -18,7 +18,7 @@
 | `art/` | 그림의 원본(Blender 장면 코드). 쓰는 법은 `art/README.md`. 뽑은 것은 `src/art/`에 있고 손으로 고치지 않는다 |
 | `weeks/` | 줄인 자료. 손으로 고치지 않는다 |
 | `test/` | `npm test` |
-| `tools/` | 매주 갱신 미리 돌려 보기(`rehearse`), 폰 폭에서 재기와 화면 그림(`phone`), 시연 영상 만들기(`demo`) |
+| `tools/` | 매주 갱신 미리 돌려 보기(`rehearse`), 폰 폭에서 재기와 화면 그림(`phone`) |
 | `docs/` | 재서 적은 것(`phone.md`)과 화면 그림. `npm run phone`이 쓴다 |
 
 ## 지킬 것
